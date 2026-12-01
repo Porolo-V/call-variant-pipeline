@@ -1,4 +1,5 @@
 include { FASTP } from './modules/local/fastp/main'
+include { FAIDX } from './modules/local/faidx/main'
 include { BWA_INDEX } from './modules/local/bwa_index/main'
 include { ALIGN } from './modules/local/align/main'
 include { MARKDUP } from './modules/local/markdup/main'
@@ -20,15 +21,15 @@ workflow {
 
     // single files shared by ALL samples -> value channels (.first())
     ref_ch = channel.fromPath(params.ref, checkIfExists: true).first()
-    fai_ch = channel.fromPath("${params.ref}.fai", checkIfExists: true).first()
     gbk_ch = channel.fromPath(params.gbk, checkIfExists: true).first()
 
     FASTP(reads_ch)
+    FAIDX(ref_ch)
     BWA_INDEX(ref_ch)
     index_ch = BWA_INDEX.out.index
 
     ALIGN(FASTP.out.reads, index_ch)
     MARKDUP(ALIGN.out.bam)
-    CALL_VARIANTS(MARKDUP.out.bam, index_ch, fai_ch)
+    CALL_VARIANTS(MARKDUP.out.bam, index_ch, FAIDX.out.fai)
     ANNOTATE(CALL_VARIANTS.out.vcf, gbk_ch)
 }
