@@ -1,4 +1,5 @@
 process BWA_INDEX {
+    label 'process_single'
     input:
     path ref
 

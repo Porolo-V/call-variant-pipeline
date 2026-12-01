@@ -1,4 +1,5 @@
 process CALL_VARIANTS {
+    label 'process_single'
     publishDir "${params.outdir}/variants", mode: 'copy'
 
     input:

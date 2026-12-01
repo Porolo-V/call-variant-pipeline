@@ -1,4 +1,5 @@
 process ANNOTATE {
+    label 'process_single'
     publishDir "${params.outdir}/variants", mode: 'copy'
 
     input:
