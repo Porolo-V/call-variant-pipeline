@@ -1,6 +1,5 @@
 process MARKDUP {
     label 'process_high'
-    publishDir "${params.outdir}/aligned", mode: 'copy'
 
     input:
     tuple val(meta), path(bam), path(bai)

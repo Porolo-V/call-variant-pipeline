@@ -1,6 +1,5 @@
 process FASTP {
     label 'process_high'
-    publishDir "${params.outdir}/trimmed", mode: 'copy'
 
     input:
     tuple val(meta), path(reads)

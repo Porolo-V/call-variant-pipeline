@@ -1,6 +1,5 @@
 process ALIGN {
     label 'process_high'
-    publishDir "${params.outdir}/aligned", mode: 'copy'
 
     input:
     tuple val(meta), path(r1), path(r2)
