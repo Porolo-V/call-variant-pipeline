@@ -11,10 +11,7 @@ process MARKDUP {
 
     script:
     """
-    samtools sort -n -@ ${task.cpus} ${bam} \\
-      | samtools fixmate -m - - \\
-      | samtools sort -@ ${task.cpus} - \\
-      | samtools markdup -r - ${meta.id}.dedup.bam
+    samtools markdup -r ${bam} ${meta.id}.dedup.bam
     samtools index ${meta.id}.dedup.bam
     samtools flagstat ${meta.id}.dedup.bam > ${meta.id}.dedup.flagstat.txt
     samtools coverage ${meta.id}.dedup.bam > ${meta.id}.coverage.tsv

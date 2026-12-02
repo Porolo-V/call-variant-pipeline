@@ -14,6 +14,7 @@ process ALIGN {
     bwa-mem2 mem -t ${task.cpus} \\
       -R '@RG\\tID:${meta.id}\\tSM:${meta.id}\\tPL:ILLUMINA' \\
       ${ref} ${r1} ${r2} \\
+      | samtools fixmate -m - - \\
       | samtools sort -@ ${task.cpus} -o ${meta.id}.sorted.bam -
     samtools index ${meta.id}.sorted.bam
     samtools flagstat ${meta.id}.sorted.bam > ${meta.id}.flagstat.txt
