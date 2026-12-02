@@ -16,6 +16,10 @@ nextflow_pipeline {
             def vcf_lines = path("$outputDir/variants/sub.filtered.vcf.gz").linesGzip
             def positions = vcf_lines.findAll { !it.startsWith('#') }.collect { it.split('\t')[1] as int }.sort()
 
+            // the raw VCF must still contain 263235, which the MQ filter is expected to remove
+            def raw_positions = path("$outputDir/variants/sub.raw.vcf.gz").linesGzip
+                .findAll { !it.startsWith('#') }.collect { it.split('\t')[1] as int }
+
             def expected_files = [
                 "trimmed/sub.fastp.html", "trimmed/sub.fastp.json",
                 "trimmed/sub_R1.trim.fastq.gz", "trimmed/sub_R2.trim.fastq.gz",
@@ -30,6 +34,7 @@ nextflow_pipeline {
                 { assert workflow.success },
                 { assert workflow.trace.succeeded().size() == 8 },
                 { assert positions == [9972, 281923] },
+                { assert raw_positions.contains(263235) },
                 { expected_files.each { f -> assert path("$outputDir/$f").exists() } }
             )
         }
