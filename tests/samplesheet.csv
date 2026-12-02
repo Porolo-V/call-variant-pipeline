@@ -1,2 +1,2 @@
 sample,fastq_1,fastq_2,ploidy
-sub,tests/data/sub_1.fastq.gz,tests/data/sub_2.fastq.gz,1
+sub,data/sub_1.fastq.gz,data/sub_2.fastq.gz,1

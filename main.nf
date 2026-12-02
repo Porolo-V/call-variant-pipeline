@@ -12,12 +12,16 @@ workflow {
         error "Please provide a samplesheet: --samplesheet <file.csv>"
     }
 
+    // Paths inside the samplesheet are resolved relative to the samplesheet file
+    // itself (absolute paths also work), so runs do not depend on the launch directory.
+    samplesheet_dir = file(params.samplesheet).parent
+
     // one CSV row -> [ meta, [fastq_1, fastq_2] ]
     reads_ch = channel.fromPath(params.samplesheet, checkIfExists: true)
         .splitCsv(header: true)
         .map { row ->
             def meta = [ id: row.sample, ploidy: row.ploidy.toInteger() ]
-            tuple(meta, [ file(row.fastq_1, checkIfExists: true), file(row.fastq_2, checkIfExists: true) ])
+            tuple(meta, [ file(samplesheet_dir.resolve(row.fastq_1), checkIfExists: true), file(samplesheet_dir.resolve(row.fastq_2), checkIfExists: true) ])
         }
 
     // single files shared by ALL samples -> value channels (.first())
