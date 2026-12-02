@@ -3,7 +3,7 @@ process ANNOTATE {
 
     input:
     tuple val(meta), path(vcf), path(csi)
-    path gbk
+    path snpeff_data
 
     output:
     path "${meta.id}.annotated.vcf"
@@ -12,10 +12,7 @@ process ANNOTATE {
 
     script:
     """
-    mkdir -p snpeff_data/${params.snpeff_db}
-    cp ${gbk} snpeff_data/${params.snpeff_db}/genes.gbk
     printf 'data.dir = %s/snpeff_data\\n${params.snpeff_db}.genome : ${params.snpeff_db}\\n' "\$(pwd)" > snpeff.config
-    snpEff build -genbank -c snpeff.config ${params.snpeff_db}
 
     snpEff -c snpeff.config -stats ${meta.id}.snpEff_summary.html ${params.snpeff_db} ${vcf} > ${meta.id}.annotated.vcf
 

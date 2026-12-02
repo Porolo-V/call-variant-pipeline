@@ -1,5 +1,6 @@
 include { FASTP } from './modules/local/fastp/main'
 include { FAIDX } from './modules/local/faidx/main'
+include { SNPEFF_BUILD } from './modules/local/snpeff_build/main'
 include { BWA_INDEX } from './modules/local/bwa_index/main'
 include { ALIGN } from './modules/local/align/main'
 include { MARKDUP } from './modules/local/markdup/main'
@@ -25,11 +26,12 @@ workflow {
 
     FASTP(reads_ch)
     FAIDX(ref_ch)
+    SNPEFF_BUILD(gbk_ch)
     BWA_INDEX(ref_ch)
     index_ch = BWA_INDEX.out.index
 
     ALIGN(FASTP.out.reads, index_ch)
     MARKDUP(ALIGN.out.bam)
     CALL_VARIANTS(MARKDUP.out.bam, index_ch, FAIDX.out.fai)
-    ANNOTATE(CALL_VARIANTS.out.vcf, gbk_ch)
+    ANNOTATE(CALL_VARIANTS.out.vcf, SNPEFF_BUILD.out.db)
 }
