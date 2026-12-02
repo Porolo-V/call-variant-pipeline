@@ -10,8 +10,10 @@ process ALIGN {
     path "${meta.id}.flagstat.txt"
 
     script:
+    def args = task.ext.args ?: ''
     """
     bwa-mem2 mem -t ${task.cpus} \\
+      ${args} \\
       -R '@RG\\tID:${meta.id}\\tSM:${meta.id}\\tPL:ILLUMINA' \\
       ${ref} ${r1} ${r2} \\
       | samtools fixmate -m - - \\
