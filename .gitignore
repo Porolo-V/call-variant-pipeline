@@ -13,3 +13,7 @@ work/
 # generated snpEff database
 snpeff_data/
 snpeff.config
+
+# nf-test
+.nf-test/
+.nf-test.log

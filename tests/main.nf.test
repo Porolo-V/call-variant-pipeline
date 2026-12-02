@@ -1,0 +1,37 @@
+nextflow_pipeline {
+
+    name "Test Workflow main.nf"
+    script "main.nf"
+
+    test("E. coli test profile: all processes succeed and the expected variants are called") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            // positions of the variants that passed filtering (header lines skipped)
+            def vcf_lines = path("$outputDir/variants/sub.filtered.vcf.gz").linesGzip
+            def positions = vcf_lines.findAll { !it.startsWith('#') }.collect { it.split('\t')[1] as int }.sort()
+
+            def expected_files = [
+                "trimmed/sub.fastp.html", "trimmed/sub.fastp.json",
+                "trimmed/sub_R1.trim.fastq.gz", "trimmed/sub_R2.trim.fastq.gz",
+                "aligned/sub.sorted.bam", "aligned/sub.sorted.bam.bai", "aligned/sub.flagstat.txt",
+                "aligned/sub.dedup.bam", "aligned/sub.dedup.bam.bai", "aligned/sub.dedup.flagstat.txt",
+                "aligned/sub.coverage.tsv",
+                "variants/sub.raw.vcf.gz", "variants/sub.filtered.vcf.gz", "variants/sub.filtered.vcf.gz.csi",
+                "variants/sub.annotated.vcf", "variants/sub.snpEff_summary.html", "variants/sub.variants_table.tsv"
+            ]
+
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.succeeded().size() == 8 },
+                { assert positions == [9972, 281923] },
+                { expected_files.each { f -> assert path("$outputDir/$f").exists() } }
+            )
+        }
+    }
+}
