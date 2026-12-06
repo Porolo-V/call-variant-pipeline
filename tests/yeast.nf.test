@@ -1,0 +1,48 @@
+nextflow_pipeline {
+
+    name "Test Workflow main.nf on S. cerevisiae chrIV (simulated reads with known truth)"
+    script "main.nf"
+
+    test("hap (ploidy 1) and dip (ploidy 2): variants and genotypes match truth.tsv") {
+
+        when {
+            params {
+                // mirrors the test_yeast profile (nf-test cannot select a profile per test)
+                samplesheet = "${projectDir}/tests/data/yeast/samplesheet.csv"
+                ref         = "${projectDir}/tests/data/yeast/ref/chrIV.fa"
+                gbk         = "${projectDir}/tests/data/yeast/ref/chrIV.gbk"
+                snpeff_db   = "S288C_chrIV"
+                outdir      = "$outputDir"
+            }
+        }
+
+        then {
+            // truth: sample -> sorted list of "pos:ref>alt:genotype"
+            def truth = [hap: [], dip: []]
+            path("${projectDir}/tests/data/yeast/truth.tsv").text.readLines().drop(1).each { line ->
+                def f = line.split('\t')
+                truth[f[0]] << "${f[2]}:${f[3]}>${f[4]}:${f[5]}".toString()
+            }
+            // what the pipeline called (FORMAT starts with GT; the sample column is the 10th)
+            def called = [:]
+            ['hap', 'dip'].each { s ->
+                called[s] = path("$outputDir/variants/${s}.filtered.vcf.gz").linesGzip
+                    .findAll { !it.startsWith('#') }
+                    .collect { line ->
+                        def f = line.split('\t')
+                        "${f[1]}:${f[3]}>${f[4]}:${f[9].split(':')[0]}".toString()
+                    }.sort()
+            }
+            def n_by_process = { String p -> workflow.trace.succeeded().findAll { it.name.startsWith(p) }.size() }
+
+            assertAll(
+                { assert workflow.success },
+                { assert workflow.trace.succeeded().size() == 13 },
+                { assert n_by_process('SNPEFF_BUILD') == 1 },   // database is built once, not per sample
+                { assert n_by_process('ANNOTATE') == 2 },
+                { assert called['hap'] == truth['hap'].sort() },
+                { assert called['dip'] == truth['dip'].sort() }
+            )
+        }
+    }
+}

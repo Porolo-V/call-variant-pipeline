@@ -17,3 +17,4 @@ snpeff.config
 # nf-test
 .nf-test/
 .nf-test.log
+/results_test_yeast/
