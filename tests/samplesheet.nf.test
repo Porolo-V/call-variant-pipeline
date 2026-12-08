@@ -1,0 +1,91 @@
+nextflow_pipeline {
+
+    name "Samplesheet validation: invalid input stops the run before any process starts"
+    script "main.nf"
+
+    test("unsupported ploidy is rejected and the offending lines are named") {
+        when {
+            params {
+                samplesheet = "${projectDir}/tests/data/invalid/bad_ploidy.csv"
+                outdir      = "$outputDir"
+            }
+        }
+        then {
+            def err = workflow.stderr.join('\n')
+            assertAll(
+                { assert workflow.failed },
+                { assert err.contains("line 2: ploidy '3' is not supported") },
+                { assert err.contains("line 3: ploidy 'diploid' is not supported") },
+                { assert workflow.trace.tasks().size() == 0 }   // nothing was started
+            )
+        }
+    }
+
+    test("missing required column is reported by name") {
+        when {
+            params {
+                samplesheet = "${projectDir}/tests/data/invalid/missing_column.csv"
+                outdir      = "$outputDir"
+            }
+        }
+        then {
+            def err = workflow.stderr.join('\n')
+            assertAll(
+                { assert workflow.failed },
+                { assert err.contains("missing required column(s): ploidy") },
+                { assert workflow.trace.tasks().size() == 0 }
+            )
+        }
+    }
+
+    test("duplicate sample names are rejected") {
+        when {
+            params {
+                samplesheet = "${projectDir}/tests/data/invalid/duplicate_sample.csv"
+                outdir      = "$outputDir"
+            }
+        }
+        then {
+            def err = workflow.stderr.join('\n')
+            assertAll(
+                { assert workflow.failed },
+                { assert err.contains("line 3: sample name 'sub' is used more than once") },
+                { assert workflow.trace.tasks().size() == 0 }
+            )
+        }
+    }
+
+    test("a FASTQ file that does not exist is reported") {
+        when {
+            params {
+                samplesheet = "${projectDir}/tests/data/invalid/missing_file.csv"
+                outdir      = "$outputDir"
+            }
+        }
+        then {
+            def err = workflow.stderr.join('\n')
+            assertAll(
+                { assert workflow.failed },
+                { assert err.contains("line 2: file not found: ../no_such_file.fastq.gz") },
+                { assert workflow.trace.tasks().size() == 0 }
+            )
+        }
+    }
+
+    test("sample names with spaces are rejected") {
+        when {
+            params {
+                samplesheet = "${projectDir}/tests/data/invalid/bad_sample_name.csv"
+                outdir      = "$outputDir"
+            }
+        }
+        then {
+            def err = workflow.stderr.join('\n')
+            assertAll(
+                { assert workflow.failed },
+                { assert err.contains("sample name 'my sample' must be non-empty") },
+                { assert workflow.trace.tasks().size() == 0 }
+            )
+        }
+    }
+}

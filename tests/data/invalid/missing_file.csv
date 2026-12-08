@@ -1,0 +1,2 @@
+sample,fastq_1,fastq_2,ploidy
+sub,../sub_1.fastq.gz,../no_such_file.fastq.gz,1

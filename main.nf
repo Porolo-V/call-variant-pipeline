@@ -7,22 +7,70 @@ include { MARKDUP } from './modules/local/markdup/main'
 include { CALL_VARIANTS } from './modules/local/call_variants/main'
 include { ANNOTATE } from './modules/local/annotate/main'
 
+// Read and validate the samplesheet BEFORE any process starts.
+// Every problem is collected and reported together, with its CSV line number, so one run
+// is enough to fix them all. Returns a list of [ meta, [ fastq_1, fastq_2 ] ].
+// Paths are resolved relative to the samplesheet itself (absolute paths also work).
+def read_samplesheet(samplesheet) {
+    def csv = file(samplesheet, checkIfExists: true)
+    def rows = csv.splitCsv(header: true)
+
+    if (!rows) {
+        error "Samplesheet ${csv} has no data rows"
+    }
+    def missing = ['sample', 'fastq_1', 'fastq_2', 'ploidy'] - rows[0].keySet()
+    if (missing) {
+        error "Samplesheet ${csv} is missing required column(s): ${missing.join(', ')}"
+    }
+
+    def errors = []
+    def seen = []
+    rows.eachWithIndex { row, i ->
+        def line = i + 2                                   // line 1 is the header
+        def id = row.sample?.trim() ?: ''
+        if (!(id ==~ /[A-Za-z0-9_.-]+/)) {
+            errors << "line ${line}: sample name '${id}' must be non-empty and use only letters, digits, '_', '.', '-'"
+        }
+        if (id in seen) {
+            errors << "line ${line}: sample name '${id}' is used more than once"
+        }
+        seen << id
+        def ploidy = row.ploidy?.trim() ?: ''
+        if (!(ploidy in ['1', '2'])) {
+            errors << "line ${line}: ploidy '${ploidy}' is not supported (allowed: 1 or 2)"
+        }
+        def fastq_1 = row.fastq_1?.trim() ?: ''
+        def fastq_2 = row.fastq_2?.trim() ?: ''
+        if (fastq_1 && fastq_1 == fastq_2) {
+            errors << "line ${line}: fastq_1 and fastq_2 are the same file"
+        }
+        [fastq_1, fastq_2].each { f ->
+            if (!f) {
+                errors << "line ${line}: a FASTQ path is empty"
+            } else if (!csv.parent.resolve(f).exists()) {
+                errors << "line ${line}: file not found: ${f} (looked relative to ${csv.parent})"
+            }
+        }
+    }
+    if (errors) {
+        error "Samplesheet ${csv} is not valid:\n  - ${errors.join('\n  - ')}"
+    }
+
+    return rows.collect { row ->
+        tuple(
+            [ id: row.sample.trim(), ploidy: row.ploidy.trim().toInteger() ],
+            [ csv.parent.resolve(row.fastq_1.trim()), csv.parent.resolve(row.fastq_2.trim()) ]
+        )
+    }
+}
+
 workflow {
     if (!params.samplesheet) {
         error "Please provide a samplesheet: --samplesheet <file.csv>"
     }
 
-    // Paths inside the samplesheet are resolved relative to the samplesheet file
-    // itself (absolute paths also work), so runs do not depend on the launch directory.
-    samplesheet_dir = file(params.samplesheet).parent
-
-    // one CSV row -> [ meta, [fastq_1, fastq_2] ]
-    reads_ch = channel.fromPath(params.samplesheet, checkIfExists: true)
-        .splitCsv(header: true)
-        .map { row ->
-            def meta = [ id: row.sample, ploidy: row.ploidy.toInteger() ]
-            tuple(meta, [ file(samplesheet_dir.resolve(row.fastq_1), checkIfExists: true), file(samplesheet_dir.resolve(row.fastq_2), checkIfExists: true) ])
-        }
+    // one CSV row -> [ meta, [fastq_1, fastq_2] ] (validated, see read_samplesheet above)
+    reads_ch = channel.fromList(read_samplesheet(params.samplesheet))
 
     // single files shared by ALL samples -> value channels (.first())
     ref_ch = channel.fromPath(params.ref, checkIfExists: true).first()
