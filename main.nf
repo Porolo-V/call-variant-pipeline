@@ -65,8 +65,11 @@ def read_samplesheet(samplesheet) {
 }
 
 workflow {
-    if (!params.samplesheet) {
-        error "Please provide a samplesheet: --samplesheet <file.csv>"
+    // required inputs have no default: the pipeline does not assume an organism
+    def missing_params = ['samplesheet', 'ref', 'gbk', 'snpeff_db'].findAll { name -> !params[name] }
+    if (missing_params) {
+        error "Missing required parameter(s): ${missing_params.collect { name -> '--' + name }.join(', ')}. " +
+              "To try the pipeline on bundled data run: nextflow run . -profile test,docker"
     }
 
     // one CSV row -> [ meta, [fastq_1, fastq_2] ] (validated, see read_samplesheet above)

@@ -2,17 +2,13 @@ nextflow_pipeline {
 
     name "Test Workflow main.nf on S. cerevisiae chrIV (simulated reads with known truth)"
     script "main.nf"
+    config "conf/test_yeast.config"
 
     test("hap (ploidy 1) and dip (ploidy 2): variants and genotypes match truth.tsv") {
 
         when {
             params {
-                // mirrors the test_yeast profile (nf-test cannot select a profile per test)
-                samplesheet = "${projectDir}/tests/data/yeast/samplesheet.csv"
-                ref         = "${projectDir}/tests/data/yeast/ref/chrIV.fa"
-                gbk         = "${projectDir}/tests/data/yeast/ref/chrIV.gbk"
-                snpeff_db   = "S288C_chrIV"
-                outdir      = "$outputDir"
+                outdir = "$outputDir"
             }
         }
 

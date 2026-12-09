@@ -88,4 +88,23 @@ nextflow_pipeline {
             )
         }
     }
+
+    test("missing required parameters are named before anything runs") {
+        when {
+            params {
+                ref         = ""
+                gbk         = ""
+                snpeff_db   = ""
+                outdir      = "$outputDir"
+            }
+        }
+        then {
+            def err = workflow.stderr.join('\n')
+            assertAll(
+                { assert workflow.failed },
+                { assert err.contains("Missing required parameter(s): --ref, --gbk, --snpeff_db") },
+                { assert workflow.trace.tasks().size() == 0 }
+            )
+        }
+    }
 }
