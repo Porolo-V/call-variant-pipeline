@@ -24,5 +24,8 @@ jobs:
       - name: Build tools image
         run: docker build -t ecoli-varcall:0.2 - < Dockerfile
 
+      - name: Test multi-ANN parser
+        run: bash tests/test_annotate_ann.sh
+
       - name: Run nf-test
         run: nf-test test
