@@ -14,6 +14,8 @@ nextflow_pipeline {
         then {
             def vcf_lines = path("$outputDir/variants/sub.filtered.vcf.gz").linesGzip
             def positions = vcf_lines.findAll { !it.startsWith('#') }.collect { it.split('\\t')[1] as int }.sort()
+            def normalized_records = path("$outputDir/variants/sub.normalized.vcf.gz").linesGzip
+                .findAll { !it.startsWith('#') }.collect { it.split('\\t') }
             def raw_positions = path("$outputDir/variants/sub.raw.vcf.gz").linesGzip
                 .findAll { !it.startsWith('#') }.collect { it.split('\\t')[1] as int }
 
@@ -23,7 +25,8 @@ nextflow_pipeline {
                 "aligned/sub.sorted.bam", "aligned/sub.sorted.bam.bai", "aligned/sub.flagstat.txt",
                 "aligned/sub.dedup.bam", "aligned/sub.dedup.bam.bai", "aligned/sub.dedup.flagstat.txt",
                 "aligned/sub.coverage.tsv",
-                "variants/sub.raw.vcf.gz", "variants/sub.filtered.vcf.gz", "variants/sub.filtered.vcf.gz.csi",
+                "variants/sub.raw.vcf.gz", "variants/sub.normalized.vcf.gz", "variants/sub.normalized.vcf.gz.csi",
+                "variants/sub.filtered.vcf.gz", "variants/sub.filtered.vcf.gz.csi",
                 "variants/sub.annotated.vcf", "variants/sub.snpEff_summary.html", "variants/sub.variants_table.tsv"
             ]
 
@@ -32,6 +35,7 @@ nextflow_pipeline {
                 { assert workflow.trace.succeeded().any { it.name.startsWith('VALIDATE_REFERENCE') } },
                 { assert workflow.trace.succeeded().size() == 10 },
                 { assert positions == [9972, 281923] },
+                { assert normalized_records.every { !it[4].contains(',') } },
                 { assert raw_positions.contains(263235) },
                 { expected_files.each { f -> assert path("$outputDir/$f").exists() } }
             )

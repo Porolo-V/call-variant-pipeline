@@ -27,6 +27,9 @@ jobs:
       - name: Test reference validation
         run: python3 tests/test_reference_validation.py
 
+      - name: Test bcftools normalization
+        run: docker run --rm -v "$PWD/tests:/tests:ro" ecoli-varcall:0.2 bash /tests/test_bcftools_norm.sh
+
       - name: Test multi-ANN parser
         run: bash tests/test_annotate_ann.sh
 

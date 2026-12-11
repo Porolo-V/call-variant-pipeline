@@ -16,7 +16,8 @@ flowchart LR
   B --> C[BWA-MEM2<br/>alignment]
   C --> D[samtools<br/>fixmate + markdup]
   D --> E[bcftools<br/>mpileup + call]
-  E --> F[bcftools<br/>variant filtering]
+  E --> N[bcftools norm<br/>left-align + split alleles]
+  N --> F[bcftools<br/>variant filtering]
   F --> G[snpEff<br/>annotation]
   G --> H[ANN-to-TSV<br/>all consequences]
 ```
@@ -28,7 +29,7 @@ flowchart LR
 - Per-sample ploidy setting (haploid or diploid: `1` or `2`).
 - Reference indexing and alignment with BWA-MEM2.
 - Duplicate handling with samtools.
-- Variant calling and filtering with bcftools.
+- Variant calling with bcftools, followed by reference-aware left-alignment, REF validation, and multiallelic splitting with `bcftools norm` before filtering.
 - Preflight validation that FASTA and GenBank contain the same records and identical nucleotide sequences.\n- snpEff database built from the supplied GenBank annotation.
 - TSV conversion preserves all snpEff `ANN` consequences for each variant.
 - Docker-based execution and GitHub Actions CI.
@@ -127,7 +128,7 @@ The pipeline publishes results under the directory specified by `--outdir`:
 |---|---|
 | `trimmed/` | Trimmed paired-end FASTQ files from fastp. |
 | `aligned/` | Alignment and duplicate-handling outputs. |
-| `variants/` | Called, filtered, annotated VCF files and the annotation TSV. |
+| `variants/` | Raw and normalized VCFs, filtered and annotated VCF files, indexes, and the annotation TSV. |
 
 The TSV contains the snpEff annotation fields and retains multiple `ANN` consequences rather than selecting only the first consequence.
 
@@ -140,7 +141,7 @@ nf-test test
 python3 tests/test_reference_validation.py\nbash tests/test_annotate_ann.sh
 ```
 
-The bundled tests cover FASTA/GenBank identity validation (including both bundled references), the E. coli workflow, haploid and diploid yeast test cases, samplesheet validation, and multi-consequence snpEff ANN-to-TSV conversion.
+The bundled tests cover FASTA/GenBank identity validation (including both bundled references), bcftools normalization and REF checks, the E. coli workflow, haploid and diploid yeast test cases, samplesheet validation, and multi-consequence snpEff ANN-to-TSV conversion.
 
 GitHub Actions runs on pushes and pull requests. The CI workflow builds the Docker image, runs the standalone multi-ANN parser test, and executes nf-test.
 
