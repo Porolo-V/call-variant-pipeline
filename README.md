@@ -10,6 +10,8 @@ The pipeline is designed to support different reference genomes and per-sample p
 
 ```mermaid
 flowchart LR
+  R[FASTA + GenBank] --> V[Reference validation<br/>IDs + exact sequences]
+  V --> I[Reference indexing / snpEff DB]
   A[Paired FASTQ] --> B[fastp<br/>trimming]
   B --> C[BWA-MEM2<br/>alignment]
   C --> D[samtools<br/>fixmate + markdup]
@@ -27,7 +29,7 @@ flowchart LR
 - Reference indexing and alignment with BWA-MEM2.
 - Duplicate handling with samtools.
 - Variant calling and filtering with bcftools.
-- snpEff database built from the supplied GenBank annotation.
+- Preflight validation that FASTA and GenBank contain the same records and identical nucleotide sequences.\n- snpEff database built from the supplied GenBank annotation.
 - TSV conversion preserves all snpEff `ANN` consequences for each variant.
 - Docker-based execution and GitHub Actions CI.
 - Input samplesheet validation with collected, line-specific error messages.
@@ -96,7 +98,7 @@ nextflow run . -profile docker \
   --outdir results
 ```
 
-The FASTA and GenBank files must describe the same reference assembly. The `snpeff_db` value is the name used for the snpEff database built during the run; it is not a pre-installed database name.
+The pipeline validates FASTA/GenBank record identifiers, record counts, sequence lengths, and exact nucleotide sequences before indexing or building the snpEff database. FASTA record IDs (the first token in each header) must match a GenBank `VERSION`, `ACCESSION`, or `LOCUS` identifier. The `snpeff_db` value is the name used for the snpEff database built during the run; it is not a pre-installed database name.
 
 Without Docker, omit `-profile docker` and make sure all required tools are available in the execution environment.
 
@@ -135,10 +137,10 @@ Run the test suite locally:
 
 ```bash
 nf-test test
-bash tests/test_annotate_ann.sh
+python3 tests/test_reference_validation.py\nbash tests/test_annotate_ann.sh
 ```
 
-The bundled tests cover the E. coli workflow, haploid and diploid yeast test cases, samplesheet validation, and multi-consequence snpEff ANN-to-TSV conversion.
+The bundled tests cover FASTA/GenBank identity validation (including both bundled references), the E. coli workflow, haploid and diploid yeast test cases, samplesheet validation, and multi-consequence snpEff ANN-to-TSV conversion.
 
 GitHub Actions runs on pushes and pull requests. The CI workflow builds the Docker image, runs the standalone multi-ANN parser test, and executes nf-test.
 

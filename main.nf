@@ -1,6 +1,7 @@
 include { FASTP } from './modules/local/fastp/main'
 include { FAIDX } from './modules/local/faidx/main'
 include { SNPEFF_BUILD } from './modules/local/snpeff_build/main'
+include { VALIDATE_REFERENCE } from './modules/local/validate_reference/main'
 include { BWA_INDEX } from './modules/local/bwa_index/main'
 include { ALIGN } from './modules/local/align/main'
 include { MARKDUP } from './modules/local/markdup/main'
@@ -76,12 +77,14 @@ workflow {
     ref_ch = channel.fromPath(params.ref, checkIfExists: true).first()
     gbk_ch = channel.fromPath(params.gbk, checkIfExists: true).first()
 
-    FASTP(reads_ch)
-    FAIDX(ref_ch)
-    SNPEFF_BUILD(gbk_ch)
-    BWA_INDEX(ref_ch)
+    // Validate sequence identity before either tool indexes/builds from the inputs.
+    VALIDATE_REFERENCE(ref_ch, gbk_ch, file("${projectDir}/bin/validate_reference.py"))
+    FAIDX(ref_ch, VALIDATE_REFERENCE.out.validated)
+    SNPEFF_BUILD(gbk_ch, VALIDATE_REFERENCE.out.validated)
+    BWA_INDEX(ref_ch, VALIDATE_REFERENCE.out.validated)
     index_ch = BWA_INDEX.out.index
 
+    FASTP(reads_ch)
     ALIGN(FASTP.out.reads, index_ch)
     MARKDUP(ALIGN.out.bam)
     CALL_VARIANTS(MARKDUP.out.bam, index_ch, FAIDX.out.fai)

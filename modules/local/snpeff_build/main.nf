@@ -3,6 +3,7 @@ process SNPEFF_BUILD {
 
     input:
     path gbk
+    path validation_marker
 
     output:
     path "snpeff_data", emit: db
