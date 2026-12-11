@@ -3,6 +3,7 @@ process FAIDX {
 
     input:
     path ref
+    path validation_marker
 
     output:
     path "${ref}.fai", emit: fai
