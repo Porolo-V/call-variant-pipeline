@@ -9,6 +9,7 @@ USER $MAMBA_USER
 
 # pinned to the versions used to produce the results in this repository
 RUN micromamba install -y -n base -c conda-forge -c bioconda \
+      python=3.12 \
       fastp=1.4.0 \
       bwa-mem2=2.3 \
       samtools=1.25 \
