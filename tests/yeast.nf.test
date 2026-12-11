@@ -34,7 +34,8 @@ nextflow_pipeline {
 
             assertAll(
                 { assert workflow.success },
-                { assert workflow.trace.succeeded().size() == 15 },
+                { assert workflow.trace.succeeded().any { it.name.startsWith('VALIDATE_REFERENCE (') } },
+                { assert workflow.trace.succeeded().size() == 16 },
                 { assert n_by_process('SNPEFF_BUILD') == 1 },   // database is built once, not per sample
                 { assert n_annotate == 2 },                    // excludes ANNOTATE_TSV
                 { assert called['hap'] == truth['hap'].sort() },
