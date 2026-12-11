@@ -12,7 +12,7 @@ process SNPEFF_BUILD {
     """
     mkdir -p snpeff_data/${params.snpeff_db}
     cp ${gbk} snpeff_data/${params.snpeff_db}/genes.gbk
-    printf 'data.dir = %s/snpeff_data\\n${params.snpeff_db}.genome : ${params.snpeff_db}\\n' "$(pwd)" > snpeff.config
+    printf 'data.dir = %s/snpeff_data\\n${params.snpeff_db}.genome : ${params.snpeff_db}\\n' "\$(pwd)" > snpeff.config
     snpEff build -genbank -c snpeff.config ${params.snpeff_db}
     """
 }
