@@ -16,26 +16,8 @@ process ANNOTATE {
 
     snpEff -c snpeff.config -stats ${meta.id}.snpEff_summary.html ${params.snpeff_db} ${vcf} > ${meta.id}.annotated.vcf
 
-    # Keep every ANN consequence. A variant can affect multiple transcripts/genes;
-    # the TSV stores those values as semicolon-separated lists in one variant row.
+    # Keep every ANN consequence in one TSV row per VCF variant.
     bcftools query -f '%POS\\t%REF\\t%ALT\\t%QUAL\\t%INFO/DP\\t%INFO/MQ\\t%INFO/ANN\\n' ${meta.id}.annotated.vcf \\
-    | awk -F'\\t' 'BEGIN{OFS="\\t"; print "POS","REF","ALT","QUAL","DP","MQ","EFFECT","IMPACT","GENE","PROTEIN_CHANGE","FLAG"}
-      {
-        n = split(\$7, ann, ",");
-        effect = impact = gene = protein = "";
-        for (i = 1; i <= n; i++) {
-          split(ann[i], a, "|");
-          if (i > 1) {
-            effect = effect ";"; impact = impact ";";
-            gene = gene ";"; protein = protein ";";
-          }
-          effect = effect a[2];
-          impact = impact a[3];
-          gene = gene a[4];
-          protein = protein a[11];
-        }
-        flag = (\$5 < ${params.flag_low_dp}) ? "low_depth" : "";
-        print \$1,\$2,\$3,\$4,\$5,\$6,effect,impact,gene,protein,flag
-      }' > ${meta.id}.variants_table.tsv
+    | awk -v flag_low_dp=${params.flag_low_dp} -f ${projectDir}/bin/ann_to_tsv.awk > ${meta.id}.variants_table.tsv
     """
 }
