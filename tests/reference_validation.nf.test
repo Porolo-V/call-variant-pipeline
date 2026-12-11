@@ -1,0 +1,25 @@
+nextflow_pipeline {
+
+    name "Reference FASTA and GenBank annotation must match"
+    script "main.nf"
+
+    test("a same-length but different reference sequence is rejected before analysis") {
+        when {
+            params {
+                samplesheet = "${projectDir}/tests/samplesheet.csv"
+                ref         = "${projectDir}/tests/data/invalid/reference_mismatch.fa"
+                gbk         = "${projectDir}/tests/data/invalid/reference_mismatch.gbk"
+                snpeff_db   = "mismatch_test"
+                outdir      = "$outputDir"
+            }
+        }
+        then {
+            def err = workflow.stderr.join('\\n')
+            assertAll(
+                { assert workflow.failed },
+                { assert err.contains("sequence content differs for 'TEST0001.1'") },
+                { assert workflow.trace.tasks().size() == 1 }
+            )
+        }
+    }
+}
