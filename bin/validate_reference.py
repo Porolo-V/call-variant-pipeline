@@ -22,7 +22,8 @@ def read_fasta(path: Path) -> dict[str, str]:
             if not line:
                 continue
             if line.startswith(">"):
-                current = line[1:].split()[0] if line[1:].split() else ""
+                fields = line[1:].split()
+                current = fields[0] if fields else ""
                 if not current:
                     raise ValueError(f"{path}:{line_no}: empty FASTA record identifier")
                 if current in records:
@@ -31,7 +32,7 @@ def read_fasta(path: Path) -> dict[str, str]:
             else:
                 if current is None:
                     raise ValueError(f"{path}:{line_no}: sequence found before first FASTA header")
-                seq = re.sub(r"\\s+", "", line).upper()
+                seq = re.sub(r"\s+", "", line).upper()
                 if not re.fullmatch(r"[A-Z*.-]+", seq):
                     raise ValueError(f"{path}:{line_no}: invalid characters in FASTA sequence")
                 records[current].append(seq)
@@ -46,10 +47,10 @@ def read_genbank(path: Path) -> list[dict[str, object]]:
     for record_no, chunk in enumerate(text.split("//"), 1):
         if not chunk.strip():
             continue
-        locus = re.search(r"^LOCUS\\s+(\\S+)", chunk, re.MULTILINE)
-        accession = re.search(r"^ACCESSION\\s+(\\S+)", chunk, re.MULTILINE)
-        version = re.search(r"^VERSION\\s+(\\S+)", chunk, re.MULTILINE)
-        origin = re.search(r"^ORIGIN\\s*$(.*)", chunk, re.MULTILINE | re.DOTALL)
+        locus = re.search(r"^LOCUS\s+(\S+)", chunk, re.MULTILINE)
+        accession = re.search(r"^ACCESSION\s+(\S+)", chunk, re.MULTILINE)
+        version = re.search(r"^VERSION\s+(\S+)", chunk, re.MULTILINE)
+        origin = re.search(r"^ORIGIN[ \t]*\r?\n(.*)", chunk, re.MULTILINE | re.DOTALL)
         if not locus or not origin:
             raise ValueError(f"{path}: GenBank record {record_no} lacks LOCUS or ORIGIN")
         seq = "".join(re.findall(r"[A-Za-z]+", origin.group(1))).upper()
@@ -71,12 +72,8 @@ def validate(fasta_path: Path, genbank_path: Path) -> None:
     genbank = read_genbank(genbank_path)
     unmatched = []
     used: set[int] = set()
-
     for fasta_id, fasta_seq in fasta.items():
-        candidates = [
-            i for i, record in enumerate(genbank)
-            if fasta_id in record["aliases"]
-        ]
+        candidates = [i for i, record in enumerate(genbank) if fasta_id in record["aliases"]]
         if len(candidates) != 1:
             unmatched.append(fasta_id)
             continue
@@ -87,15 +84,11 @@ def validate(fasta_path: Path, genbank_path: Path) -> None:
         gb_seq = genbank[idx]["sequence"]
         if len(fasta_seq) != len(gb_seq):
             raise ValueError(
-                f"sequence length mismatch for {fasta_id!r}: FASTA={len(fasta_seq)}, "
-                f"GenBank={len(gb_seq)}"
+                f"sequence length mismatch for {fasta_id!r}: FASTA={len(fasta_seq)}, GenBank={len(gb_seq)}"
             )
         if fasta_seq != gb_seq:
             first = next(i for i, (a, b) in enumerate(zip(fasta_seq, gb_seq), 1) if a != b)
-            raise ValueError(
-                f"sequence mismatch for {fasta_id!r}: first differing 1-based position {first}"
-            )
-
+            raise ValueError(f"sequence mismatch for {fasta_id!r}: first differing 1-based position {first}")
     if unmatched:
         raise ValueError(
             "FASTA record(s) could not be matched uniquely to GenBank VERSION/ACCESSION/LOCUS: "
