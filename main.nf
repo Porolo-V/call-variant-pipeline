@@ -78,10 +78,10 @@ workflow {
     gbk_ch = channel.fromPath(params.gbk, checkIfExists: true).first()
 
     // Validate sequence identity before either tool indexes/builds from the inputs.
-    VALIDATE_REFERENCE(ref_ch, gbk_ch)
+    VALIDATE_REFERENCE(ref_ch, gbk_ch, file("${projectDir}/bin/validate_reference.py"))
     FAIDX(ref_ch, VALIDATE_REFERENCE.out.validated)
     SNPEFF_BUILD(gbk_ch, VALIDATE_REFERENCE.out.validated)
-    BWA_INDEX(ref_ch)
+    BWA_INDEX(ref_ch, VALIDATE_REFERENCE.out.validated)
     index_ch = BWA_INDEX.out.index
 
     FASTP(reads_ch)
