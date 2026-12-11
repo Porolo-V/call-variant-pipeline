@@ -23,7 +23,7 @@ class ReferenceValidationTests(unittest.TestCase):
             "LOCUS       TEST         6 bp    DNA     linear\n"
             "ACCESSION   TEST\n"
             "VERSION     TEST.1\n"
-            "COMMENT     Annotation source https://example.org/reference\\n"
+            "COMMENT     Annotation source https://example.org/reference\n"
             "FEATURES             Location/Qualifiers\n"
             "ORIGIN\n"
             + f"        1 {gbk_sequence.lower()}\n"
