@@ -4,13 +4,14 @@ process VALIDATE_REFERENCE {
     input:
     path ref
     path gbk
+    path validator
 
     output:
     path 'reference_validation.ok', emit: validated
 
     script:
     """
-    python3 ${projectDir}/bin/validate_reference.py --fasta ${ref} --genbank ${gbk}
+    python3 ${validator} --fasta ${ref} --genbank ${gbk}
     touch reference_validation.ok
     """
 }
