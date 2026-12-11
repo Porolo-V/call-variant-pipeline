@@ -30,12 +30,13 @@ nextflow_pipeline {
                     }.sort()
             }
             def n_by_process = { String p -> workflow.trace.succeeded().findAll { it.name.startsWith(p) }.size() }
+            def n_annotate = workflow.trace.succeeded().findAll { it.name.startsWith('ANNOTATE (') }.size()
 
             assertAll(
                 { assert workflow.success },
-                { assert workflow.trace.succeeded().size() == 13 },
+                { assert workflow.trace.succeeded().size() == 15 },
                 { assert n_by_process('SNPEFF_BUILD') == 1 },   // database is built once, not per sample
-                { assert n_by_process('ANNOTATE') == 2 },
+                { assert n_annotate == 2 },                    // excludes ANNOTATE_TSV
                 { assert called['hap'] == truth['hap'].sort() },
                 { assert called['dip'] == truth['dip'].sort() }
             )

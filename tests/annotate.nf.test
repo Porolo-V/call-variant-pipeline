@@ -1,0 +1,32 @@
+nextflow_process {
+
+    name "Test Process ANNOTATE_TSV"
+    script "modules/local/ann_to_tsv/main.nf"
+    process "ANNOTATE_TSV"
+
+    test("retains every ANN consequence in one TSV row") {
+
+        when {
+            params {
+                flag_low_dp = 30
+            }
+            process {
+                """
+                input[0] = tuple(
+                    [ id: 'multi_ann' ],
+                    file("${projectDir}/tests/data/annotate/multi_ann.vcf")
+                )
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert process.trace.tasks().size() == 1
+
+            def actual = path(process.out[0].get(0)).readLines()
+            def expected = path("${projectDir}/tests/data/annotate/multi_ann.expected.tsv").readLines()
+            assert actual == expected
+        }
+    }
+}
