@@ -18,15 +18,15 @@ class ReferenceValidationTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def write_pair(self, fasta_sequence="ACGTAC", gbk_sequence="ACGTAC", fasta_id="TEST.1"):
-        self.fasta.write_text(f">{fasta_id} test reference\\n{fasta_sequence}\\n")
+        self.fasta.write_text(f">{fasta_id} test reference\n{fasta_sequence}\n")
         self.gbk.write_text(
-            "LOCUS       TEST         6 bp    DNA     linear\\n"
-            "ACCESSION   TEST\\n"
-            "VERSION     TEST.1\\n"
-            "FEATURES             Location/Qualifiers\\n"
-            "ORIGIN\\n"
-            + f"        1 {gbk_sequence.lower()}\\n"
-            + "//\\n"
+            "LOCUS       TEST         6 bp    DNA     linear\n"
+            "ACCESSION   TEST\n"
+            "VERSION     TEST.1\n"
+            "FEATURES             Location/Qualifiers\n"
+            "ORIGIN\n"
+            + f"        1 {gbk_sequence.lower()}\n"
+            + "//\n"
         )
 
     def test_identical_sequences_pass(self):
