@@ -29,7 +29,8 @@ nextflow_pipeline {
 
             assertAll(
                 { assert workflow.success },
-                { assert workflow.trace.succeeded().size() == 9 },
+                { assert workflow.trace.succeeded().any { it.name.startsWith('VALIDATE_REFERENCE (') } },
+                { assert workflow.trace.succeeded().size() == 10 },
                 { assert positions == [9972, 281923] },
                 { assert raw_positions.contains(263235) },
                 { expected_files.each { f -> assert path("$outputDir/$f").exists() } }
