@@ -7,6 +7,7 @@ include { MARKDUP } from './modules/local/markdup/main'
 include { CALL_VARIANTS } from './modules/local/call_variants/main'
 include { ANNOTATE } from './modules/local/annotate/main'
 include { ANNOTATE_TSV } from './modules/local/ann_to_tsv/main'
+include { VALIDATE_REFERENCE } from './modules/local/validate_reference/main'
 
 // Read and validate the samplesheet BEFORE any process starts.
 // Every problem is collected and reported together, with its CSV line number, so one run
@@ -76,10 +77,15 @@ workflow {
     ref_ch = channel.fromPath(params.ref, checkIfExists: true).first()
     gbk_ch = channel.fromPath(params.gbk, checkIfExists: true).first()
 
+    // Validate assembly identity before indexing or annotation work starts.
+    VALIDATE_REFERENCE(ref_ch.combine(gbk_ch))
+    validated_ref_ch = VALIDATE_REFERENCE.out.validated.map { fasta, gbk -> fasta }
+    validated_gbk_ch = VALIDATE_REFERENCE.out.validated.map { fasta, gbk -> gbk }
+
     FASTP(reads_ch)
-    FAIDX(ref_ch)
-    SNPEFF_BUILD(gbk_ch)
-    BWA_INDEX(ref_ch)
+    FAIDX(validated_ref_ch)
+    SNPEFF_BUILD(validated_gbk_ch)
+    BWA_INDEX(validated_ref_ch)
     index_ch = BWA_INDEX.out.index
 
     ALIGN(FASTP.out.reads, index_ch)
