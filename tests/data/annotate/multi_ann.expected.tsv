@@ -1,2 +1,2 @@
-POS\tREF\tALT\tQUAL\tDP\tMQ\tEFFECT\tIMPACT\tGENE\tPROTEIN_CHANGE\tFLAG
-12345\tA\tG\t99\t42\t60\tmissense_variant;synonymous_variant\tMODERATE;LOW\tgeneA;geneB\tp.Lys2Arg;p.Lys2=\t
+POS	REF	ALT	QUAL	DP	MQ	EFFECT	IMPACT	GENE	PROTEIN_CHANGE	FLAG
+12345	A	G	99	42	60	missense_variant;synonymous_variant	MODERATE;LOW	geneA;geneB	p.Lys2Arg;p.Lys2=	
