@@ -16,12 +16,8 @@ process ANNOTATE {
 
     snpEff -c snpeff.config -stats ${meta.id}.snpEff_summary.html ${params.snpeff_db} ${vcf} > ${meta.id}.annotated.vcf
 
+    # Keep every ANN consequence in one TSV row per VCF variant.
     bcftools query -f '%POS\\t%REF\\t%ALT\\t%QUAL\\t%INFO/DP\\t%INFO/MQ\\t%INFO/ANN\\n' ${meta.id}.annotated.vcf \\
-    | awk -F'\\t' 'BEGIN{OFS="\\t"; print "POS","REF","ALT","QUAL","DP","MQ","EFFECT","IMPACT","GENE","PROTEIN_CHANGE","FLAG"}
-      {
-        split(\$7,e,","); split(e[1],a,"|");
-        flag = (\$5 < ${params.flag_low_dp}) ? "low_depth" : "";
-        print \$1,\$2,\$3,\$4,\$5,\$6,a[2],a[3],a[4],a[11],flag
-      }' > ${meta.id}.variants_table.tsv
+    | awk -v flag_low_dp=${params.flag_low_dp} -f ${projectDir}/bin/ann_to_tsv.awk > ${meta.id}.variants_table.tsv
     """
 }

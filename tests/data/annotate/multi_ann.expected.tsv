@@ -1,0 +1,2 @@
+POS	REF	ALT	QUAL	DP	MQ	EFFECT	IMPACT	GENE	PROTEIN_CHANGE	FLAG
+12345	A	G	99	42	60	missense_variant;synonymous_variant	MODERATE;LOW	geneA;geneB	p.Lys2Arg;p.Lys2=	
