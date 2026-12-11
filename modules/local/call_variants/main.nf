@@ -15,7 +15,7 @@ process CALL_VARIANTS {
     # Preserve failures from either bcftools stage in the pipe.
     set -euo pipefail
 
-    bcftools mpileup -Ou -f ${ref} ${bam} \\
+    bcftools mpileup -d ${params.max_depth} -Ou -f ${ref} ${bam} \\
       | bcftools call -mv --ploidy ${meta.ploidy} -Oz -o ${meta.id}.raw.vcf.gz
     bcftools index ${meta.id}.raw.vcf.gz
     bcftools filter \\

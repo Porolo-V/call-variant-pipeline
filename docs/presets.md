@@ -35,11 +35,11 @@ Status legend:
 
 ## Variant calling (bcftools, `modules/local/call_variants`)
 
-| Setting | Value | Status | Note |
-|---|---|---|---|
-| `mpileup -Ou`, `call -mv` | as is | documented | The simplest calling command in the official bcftools variant-calling howto; `-m` is the recommended calling model. |
-| `call --ploidy` | 1 or 2, per sample | documented, tested | bcftools accepts ploidy 0, 1 or 2 per sample. Values above 2 are not supported here and are rejected by the samplesheet check. Yeast test: all genotypes matched the truth set. A wrong ploidy silently loses heterozygous calls. |
-| `mpileup --max-depth` | 250 (bcftools default) | documented | Only 250 reads per file are used at a position. The howto advises raising it for deep data. See open questions. |
+| Setting | Value | Tool default | Status | Note |
+|---|---|---|---|---|
+| `mpileup -Ou`, `call -mv` | as is | — | documented | The simplest calling command in the official bcftools variant-calling howto; `-m` is the recommended calling model. |
+| `call --ploidy` | 1 or 2, per sample | — | documented, tested | bcftools accepts ploidy 0, 1 or 2 per sample. Values above 2 are not supported here and are rejected by the samplesheet check. Yeast test: all genotypes matched the truth set. A wrong ploidy silently loses heterozygous calls. |
+| `max_depth` / `mpileup -d` | 250 | 250 | configurable | Exposed as a pipeline parameter. The default preserves bcftools behaviour; increase it for high-depth data so reads are not capped at 250 per file per position. |
 
 ## Filtering (`nextflow.config` params)
 
@@ -67,12 +67,11 @@ GATK's hard-filter values (QD, FS, MQRankSum, ...) are not used: those annotatio
 
 ## Open questions
 
-1. **Depth cap.** `mpileup` uses at most 250 reads per file per position by default. For deep sequencing this must be raised; it is a coverage-dependent setting that is not exposed yet.
-2. **No upper depth bound.** The bcftools howto notes that depth far above the average points to problematic regions (collapsed repeats). We filter on a minimum depth only. The repeat artefact at 263235 was caught by `MQ` instead.
-3. **Coverage, not organism, drives several thresholds** (`min_dp`, `flag_low_dp`, the depth cap).
-4. **Which mean depth.** `samtools coverage` reports `meandepth` averaged over the whole sequence length, including bases without reads. In the E. coli test the reads cover only 7.7% of the genome, so it shows 4.6x while depth over the covered part is about 59x. Any rule based on an "average depth" (for example the twice-the-average hint in the bcftools howto) must say which average it uses; subsets, exomes and amplicon data make the whole-genome average misleading.
-5. **Silent over-filtering.** With low-depth data (about 5x) `min_dp` would remove almost every call and the run would still succeed. The `raw` and `filtered` counts printed by `CALL_VARIANTS` are the only hint; an automatic warning is not implemented.
-6. **Not yet tested:** large genomes, polyploids (ploidy above 2), long reads, real (non-simulated) eukaryote data.
+1. **No upper depth bound.** The bcftools howto notes that depth far above the average points to problematic regions (collapsed repeats). We filter on a minimum depth only. The repeat artefact at 263235 was caught by `MQ` instead.
+2. **Coverage, not organism, drives several thresholds** (`min_dp`, `flag_low_dp`, `max_depth`).
+3. **Which mean depth.** `samtools coverage` reports `meandepth` averaged over the whole sequence length, including bases without reads. In the E. coli test the reads cover only 7.7% of the genome, so it shows 4.6x while depth over the covered part is about 59x. Any rule based on an "average depth" (for example the twice-the-average hint in the bcftools howto) must say which average it uses; subsets, exomes and amplicon data make the whole-genome average misleading.
+4. **Silent over-filtering.** With low-depth data (about 5x) `min_dp` would remove almost every call and the run would still succeed. The `raw` and `filtered` counts printed by `CALL_VARIANTS` are the only hint; an automatic warning is not implemented.
+5. **Not yet tested:** large genomes, polyploids (ploidy above 2), long reads, real (non-simulated) eukaryote data.
 
 ## Sources
 
