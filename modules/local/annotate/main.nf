@@ -21,7 +21,7 @@ process ANNOTATE {
     bcftools query -f '%POS\\t%REF\\t%ALT\\t%QUAL\\t%INFO/DP\\t%INFO/MQ\\t%INFO/ANN\\n' ${meta.id}.annotated.vcf \\
     | awk -F'\\t' 'BEGIN{OFS="\\t"; print "POS","REF","ALT","QUAL","DP","MQ","EFFECT","IMPACT","GENE","PROTEIN_CHANGE","FLAG"}
       {
-        n = split($7, ann, ",");
+        n = split(\$7, ann, ",");
         effect = impact = gene = protein = "";
         for (i = 1; i <= n; i++) {
           split(ann[i], a, "|");
@@ -34,8 +34,8 @@ process ANNOTATE {
           gene = gene a[4];
           protein = protein a[11];
         }
-        flag = ($5 < ${params.flag_low_dp}) ? "low_depth" : "";
-        print $1,$2,$3,$4,$5,$6,effect,impact,gene,protein,flag
+        flag = (\$5 < ${params.flag_low_dp}) ? "low_depth" : "";
+        print \$1,\$2,\$3,\$4,\$5,\$6,effect,impact,gene,protein,flag
       }' > ${meta.id}.variants_table.tsv
     """
 }
