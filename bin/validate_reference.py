@@ -44,7 +44,7 @@ def read_fasta(path: Path) -> dict[str, str]:
 def read_genbank(path: Path) -> list[dict[str, object]]:
     text = path.read_text(encoding="utf-8")
     records = []
-    for record_no, chunk in enumerate(text.split("//"), 1):
+    for record_no, chunk in enumerate(re.split(r"^//[ \\t]*$", text, flags=re.MULTILINE), 1):
         if not chunk.strip():
             continue
         locus = re.search(r"^LOCUS\s+(\S+)", chunk, re.MULTILINE)
