@@ -70,3 +70,32 @@ INDEL truth alleles use anchored VCF representation against the unmodified chrom
 ## MultiQC and software provenance
 
 The workflow collects fastp JSON, samtools flagstat, bcftools stats, and snpEff summary reports and runs MultiQC once per pipeline execution. It publishes the HTML report and MultiQC data under the output directory's multiqc/ folder. The same directory contains software_versions.txt, recording the versions of the principal command-line tools in the pinned container.
+
+
+## Independent VCF truth-set benchmark
+
+For external truth resources distributed as VCF (for example, a Genome in a Bottle benchmark callset), use `tests/benchmark_vcf.sh`. Unlike the small TSV fixtures and simulated yeast test, this runner accepts an independently produced truth VCF and restricts both truth and calls to the same confident-region BED before comparison.
+
+Inputs must satisfy all of the following:
+
+- The reference FASTA is the exact assembly used by both VCFs.
+- Truth and calls are bgzip-compressed and indexed with `bcftools index` (TBI or CSI).
+- Both VCFs contain the selected sample name.
+- The BED file describes the benchmark's confident regions for the same assembly.
+- Truth and calls use compatible variant representations; the runner normalizes both with `bcftools norm -f REF -c e -m -any`.
+
+Example:
+
+```bash
+bash tests/benchmark_vcf.sh \
+  --reference reference.fa \
+  --truth truth.vcf.gz \
+  --calls sample.filtered.vcf.gz \
+  --regions confident_regions.bed \
+  --sample sample_A \
+  --outdir results/benchmark
+```
+
+The runner writes a per-sample JSON report and the normalized truth/call VCFs to the output directory. It does not download benchmark datasets or infer assembly compatibility: obtain the truth VCF, confident-region BED, and reference from the same benchmark release. Record their source, release/version, checksums, and sample identifier with the results. Do not compare variants outside the confident regions, and do not interpret a benchmark as valid if reference identity or sample identity is uncertain.
+
+This runner currently reports exact normalized allele-level SNP/INDEL precision, recall, F1, and per-ALT genotype dosage concordance. It is a transparent first-pass benchmark, not a replacement for benchmark-specific tools such as hap.py or RTG vcfeval, which account for complex variant equivalence and benchmark conventions more comprehensively.
