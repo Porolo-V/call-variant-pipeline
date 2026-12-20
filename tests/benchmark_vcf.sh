@@ -41,6 +41,8 @@ for input in "$ref" "$truth" "$calls" "$regions"; do
 done
 command -v bcftools >/dev/null
 command -v python3 >/dev/null
+command -v samtools >/dev/null
+samtools faidx "$ref"
 [[ -s "${truth}.tbi" || -s "${truth}.csi" ]] || { echo "Truth VCF must be indexed (.tbi/.csi)" >&2; exit 1; }
 [[ -s "${calls}.tbi" || -s "${calls}.csi" ]] || { echo "Calls VCF must be indexed (.tbi/.csi)" >&2; exit 1; }
 
@@ -49,8 +51,9 @@ mkdir -p "$outdir"
 tmp="$(mktemp -d "$outdir/.benchmark.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
-# Restrict both callsets to the same confident regions, select the same sample,
-# then normalize against the exact reference before comparing alleles.
+# Select the same sample and normalize against the exact reference before
+# applying the confident-region BED, so left-shifted alleles are region-filtered
+# using their final normalized coordinates.
 for kind in truth calls; do
   input="${!kind}"
   bcftools view -s "$sample" -Ou "$input" \
