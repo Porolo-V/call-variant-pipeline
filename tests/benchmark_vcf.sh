@@ -58,7 +58,7 @@ for kind in truth calls; do
   input="${!kind}"
   bcftools view -s "$sample" -Ou "$input" \
     | bcftools norm -f "$ref" -c e -m -any -Ou \
-    | bcftools view -R "$regions" -Oz -o "$tmp/$kind.normalized.vcf.gz"
+    | bcftools view -T "$regions" -Oz -o "$tmp/$kind.normalized.vcf.gz"
   bcftools index -f "$tmp/$kind.normalized.vcf.gz"
 done
 
