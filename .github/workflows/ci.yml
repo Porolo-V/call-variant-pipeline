@@ -36,5 +36,12 @@ jobs:
       - name: Test multi-ANN parser
         run: bash tests/test_annotate_ann.sh
 
+      - name: Generate deterministic yeast SNP/INDEL reads and truth set
+        run: |
+          python3 tests/data/yeast/simulate_reads.py \
+            --ref tests/data/yeast/ref/chrIV.fa \
+            --out tests/data/yeast \
+            --seed 42
+
       - name: Run nf-test
         run: nf-test test
