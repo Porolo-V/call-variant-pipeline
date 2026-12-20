@@ -147,6 +147,8 @@ The bundled tests cover FASTA/GenBank identity validation (including both bundle
 
 GitHub Actions runs on pushes and pull requests. The CI workflow builds the Docker image, runs the standalone multi-ANN parser test, and executes nf-test.
 
+For execution provenance, keep the Nextflow report, timeline, trace, and DAG alongside the published outputs. The tools container pins fastp, BWA-MEM2, samtools, bcftools, snpEff, and MultiQC; the workflow also publishes the resolved tool versions in multiqc/software_versions.txt. See the reproducibility notes in docs/reproducibility.md.
+
 ## Documentation
 
 - [Parameter register and filtering rationale](docs/presets.md)
