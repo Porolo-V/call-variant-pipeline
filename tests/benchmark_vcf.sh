@@ -53,9 +53,9 @@ trap 'rm -rf "$tmp"' EXIT
 # then normalize against the exact reference before comparing alleles.
 for kind in truth calls; do
   input="${!kind}"
-  bcftools view -s "$sample" -R "$regions" -Ou "$input" \
-    | bcftools norm -f "$ref" -c e -m -any -Oz \
-        -o "$tmp/$kind.normalized.vcf.gz"
+  bcftools view -s "$sample" -Ou "$input" \
+    | bcftools norm -f "$ref" -c e -m -any -Ou \
+    | bcftools view -R "$regions" -Oz -o "$tmp/$kind.normalized.vcf.gz"
   bcftools index -f "$tmp/$kind.normalized.vcf.gz"
 done
 
