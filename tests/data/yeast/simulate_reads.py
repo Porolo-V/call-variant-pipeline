@@ -97,8 +97,8 @@ def simulate(haplotypes, start, end, coverage, read_len, frag_mean, frag_sd, err
                 if rng.random() < err:
                     read[j] = other_base(read[j], rng)
             reads.append("".join(read))
-        out1.append(f"@{{S}}.{i}/1\\n{reads[0]}\\n+\\n{q}\\n")
-        out2.append(f"@{{S}}.{i}/2\\n{reads[1]}\\n+\\n{q}\\n")
+        out1.append(f"@{{S}}.{i}/1\n{reads[0]}\n+\n{q}\n")
+        out2.append(f"@{{S}}.{i}/2\n{reads[1]}\n+\n{q}\n")
     return "".join(out1), "".join(out2)
 
 
@@ -170,9 +170,9 @@ def main():
         write_gz(os.path.join(a.out, f"{name}_2.fastq.gz"), r2.replace("{S}", name))
 
     with open(os.path.join(a.out, "truth.tsv"), "w") as f:
-        f.write("sample\\tchrom\\tpos\\tref\\talt\\tgenotype\\n")
+        f.write("sample\tchrom\tpos\tref\talt\tgenotype\n")
         for t in truth:
-            f.write("\\t".join(map(str, t)) + "\\n")
+            f.write("\t".join(map(str, t)) + "\n")
     print(open(os.path.join(a.out, "truth.tsv")).read())
 
 
