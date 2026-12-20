@@ -32,6 +32,25 @@ nextflow_pipeline {
             def n_by_process = { String p -> workflow.trace.succeeded().findAll { it.name.startsWith(p) }.size() }
             def n_annotate = workflow.trace.succeeded().findAll { it.name.startsWith('ANNOTATE (') }.size()
 
+            // Run the same allele-level evaluator used by the unit fixtures against
+            // the VCFs emitted by the real Nextflow workflow (not synthetic VCF fixtures).
+            ['hap', 'dip'].each { s ->
+                def command = [
+                    'python3',
+                    "${projectDir}/tests/variant_metrics.py",
+                    '--truth', "${projectDir}/tests/data/yeast/truth.tsv",
+                    '--vcf', "${outputDir}/variants/${s}.filtered.vcf.gz",
+                    '--sample', s
+                ]
+                def process = new ProcessBuilder(command).directory(projectDir.toFile()).redirectErrorStream(true).start()
+                def reportText = process.inputStream.getText('UTF-8')
+                assert process.waitFor() == 0 : "variant_metrics.py failed for ${s}: ${reportText}"
+                def report = new groovy.json.JsonSlurper().parseText(reportText)
+                assert report.samples[s].SNP.TP == 4 : "unexpected SNP TP for ${s}: ${reportText}"
+                assert report.samples[s].SNP.FP == 0 : "unexpected SNP FP for ${s}: ${reportText}"
+                assert report.samples[s].SNP.FN == 0 : "unexpected SNP FN for ${s}: ${reportText}"
+            }
+
             assertAll(
                 { assert workflow.success },
                 { assert workflow.trace.succeeded().any { it.name.startsWith('VALIDATE_REFERENCE') } },
