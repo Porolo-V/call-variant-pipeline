@@ -15,7 +15,7 @@ nextflow_pipeline {
         then {
             // truth: sample -> sorted list of "pos:ref>alt:genotype"
             def truth = [hap: [], dip: []]
-            path("${projectDir}/tests/data/yeast/truth.tsv").text.readLines().drop(1).each { line ->
+            path("${projectDir}/tests/data/yeast/truth.tsv".toString()).text.readLines().drop(1).each { line ->
                 def f = line.split('\t')
                 truth[f[0]] << "${f[2]}:${f[3]}>${f[4]}:${f[5]}".toString()
             }
@@ -37,9 +37,9 @@ nextflow_pipeline {
             ['hap', 'dip'].each { s ->
                 def command = [
                     'python3',
-                    "${projectDir}/tests/variant_metrics.py",
-                    '--truth', "${projectDir}/tests/data/yeast/truth.tsv",
-                    '--vcf', "${outputDir}/variants/${s}.filtered.vcf.gz",
+                    "${projectDir}/tests/variant_metrics.py".toString(),
+                    '--truth', "${projectDir}/tests/data/yeast/truth.tsv".toString(),
+                    '--vcf', "${outputDir}/variants/${s}.filtered.vcf.gz".toString(),
                     '--sample', s
                 ]
                 def process = new ProcessBuilder(command).directory(new File(projectDir.toString())).redirectErrorStream(true).start()
