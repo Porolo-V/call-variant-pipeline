@@ -177,3 +177,8 @@ docs/presets.md               Реестр параметров и обосно�
 Dockerfile                    Docker-образ с инструментами workflow
 .github/workflows/ci.yml      CI на GitHub Actions
 ```
+
+
+### MultiQC и версии ПО
+
+После обработки всех образцов pipeline собирает отчёты fastp, samtools, bcftools и snpEff и формирует единый HTML-отчёт MultiQC. В каталоге results/multiqc/ публикуются HTML, данные MultiQC и software_versions.txt с версиями основных инструментов из контейнера.
