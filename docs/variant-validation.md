@@ -55,3 +55,13 @@ python3 -m unittest discover -s tests -p 'test_variant_metrics.py' -v
 ```
 
 The CI test fixtures cover SNPs, insertions/deletions, a two-ALT site, split multiallelic records, false positives/negatives, and genotype discordance. They validate the metric implementation independently of read simulation; they do not claim to be an end-to-end INDEL calling benchmark.
+
+
+## End-to-end yeast read simulation
+
+The CI workflow regenerates the yeast paired-end FASTQ inputs deterministically before running nf-test. The simulator creates four SNPs and two one-base INDELs per sample:
+
+- hap: haploid; all six alleles are present.
+- dip: diploid; SNPs and INDELs include homozygous and heterozygous genotypes.
+
+INDEL truth alleles use anchored VCF representation against the unmodified chromosome IV reference. Candidate sites are selected to avoid repeat contexts that would cause left-shifting, and the pipeline output is normalized with bcftools norm before comparison. The yeast nf-test runs the evaluator on each actual filtered VCF and asserts SNP and INDEL TP/FP/FN plus INDEL genotype concordance. This is a deterministic functional benchmark on simulated reads, not a substitute for validation on real sequencing datasets.
