@@ -74,7 +74,7 @@ The workflow collects fastp JSON, samtools flagstat, bcftools stats, and snpEff 
 
 ## Independent VCF truth-set benchmark
 
-For external truth resources distributed as VCF (for example, a Genome in a Bottle benchmark callset), use `tests/benchmark_vcf.sh`. Unlike the small TSV fixtures and simulated yeast test, this runner accepts an independently produced truth VCF and restricts both truth and calls to the same confident-region BED before comparison.
+For external truth resources distributed as VCF, use `tests/benchmark_vcf.sh`. The runner accepts an independently produced truth VCF and restricts both truth and calls to the same confident-region BED before comparison.
 
 Inputs must satisfy all of the following:
 
@@ -84,7 +84,41 @@ Inputs must satisfy all of the following:
 - The BED file describes the benchmark's confident regions for the same assembly.
 - Truth and calls use compatible variant representations; the runner normalizes both with `bcftools norm -f REF -c e -m -any`.
 
-Example:
+### Public bacterial example: E. coli FDAARGOS_536
+
+A suitable external test dataset is the `FDAARGOS_536` triplet from the supplementary repository for **“Generalisable characteristics of false positive bacterial variant calls”**:
+
+- [Reference FASTA](https://github.com/sjbush/FP_paper/blob/main/datasets/ref_genome_for_FDAARGOS_536.fa)
+- [Truth VCF](https://github.com/sjbush/FP_paper/blob/main/datasets/truth_set_for_FDAARGOS_536.vcf)
+- [Confident-region BED](https://github.com/sjbush/FP_paper/blob/main/datasets/confident_positions_for_FDAARGOS_536.bed)
+- [Dataset and methods](https://github.com/sjbush/FP_paper)
+
+The reference is *E. coli* K-12 MG1655, RefSeq accession `NC_000913.3` (assembly `GCF_000005845.2`, ASM584v2). The truth VCF sample name is `sample1`; the corresponding FDA-ARGOS Illumina read run is `SRR8180486`. The VCF and BED use `NC_000913.3` coordinates. The VCF contains legacy header metadata (`##reference=hg19` and unused human contig declarations), so do not infer the assembly from that metadata: verify the actual variant contig names and use the matching supplied FASTA and BED.
+
+The paper constructs its truth calls by comparing closed-genome assemblies with pairwise whole-genome alignment and defines higher-confidence regions for evaluation. This is a published bacterial benchmark resource, but it is not a universally certified or error-free gold standard; report the provenance and this limitation with results.
+
+After downloading the three files from the same repository revision, prepare the truth VCF for the runner:
+
+```bash
+bgzip -c truth_set_for_FDAARGOS_536.vcf > truth.vcf.gz
+bcftools index -t truth.vcf.gz
+```
+
+Use the supplied FASTA and BED unchanged, and use reads from the matching FDA-ARGOS sample to generate the calls VCF. For example:
+
+```bash
+bash tests/benchmark_vcf.sh \
+  --reference ref_genome_for_FDAARGOS_536.fa \
+  --truth truth.vcf.gz \
+  --calls sample.filtered.vcf.gz \
+  --regions confident_positions_for_FDAARGOS_536.bed \
+  --sample sample1 \
+  --outdir results/fdaargos_536
+```
+
+The calls VCF must be from the same biological sample represented by `sample1`, aligned against `NC_000913.3`; a VCF from an unrelated *E. coli* isolate is not a valid comparison.
+
+### Generic invocation
 
 ```bash
 bash tests/benchmark_vcf.sh \
@@ -92,7 +126,7 @@ bash tests/benchmark_vcf.sh \
   --truth truth.vcf.gz \
   --calls sample.filtered.vcf.gz \
   --regions confident_regions.bed \
-  --sample sample_A \
+  --sample SAMPLE_ID \
   --outdir results/benchmark
 ```
 
