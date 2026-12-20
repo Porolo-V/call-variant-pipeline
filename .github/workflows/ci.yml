@@ -33,6 +33,9 @@ jobs:
       - name: Test variant truth-set metrics
         run: python3 -m unittest discover -s tests -p 'test_variant_metrics.py' -v
 
+      - name: Test deterministic yeast SNP/INDEL simulator
+        run: python3 -m unittest discover -s tests -p 'test_simulate_reads.py' -v
+
       - name: Test multi-ANN parser
         run: bash tests/test_annotate_ann.sh
 
