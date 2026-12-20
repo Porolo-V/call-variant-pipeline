@@ -51,6 +51,9 @@ def pick_sites(ref, start, end, n, rng, flank=1000, spacing=2000, k=60):
             continue
         if ref[pos - 1] not in "ACGT" or ref[pos] not in "ACGT":
             continue
+        # Avoid repeat contexts so the anchored truth allele is already left-normalized.
+        if ref[pos] == ref[pos - 2]:
+            continue
         sites.append(pos)
     return sorted(sites)
 
@@ -135,7 +138,8 @@ def main():
     def make_indel(pos, insertion):
         anchor = ref[pos - 1]
         if insertion:
-            inserted = other_base(anchor, rng)
+            choices = [b for b in "ACGT" if b != anchor and b != ref[pos - 2]]
+            inserted = rng.choice(choices)
             return (pos, anchor, anchor + inserted)
         deleted = ref[pos]
         return (pos, anchor + deleted, anchor)
