@@ -35,6 +35,10 @@ jobs:
           sudo apt-get install -y --no-install-recommends sra-toolkit seqtk bcftools tabix
           mkdir -p benchmark/input benchmark/raw benchmark/results benchmark/provenance
 
+      - uses: nf-core/setup-nextflow@v2
+        with:
+          version: "26.10.5"
+
       - name: Record tool versions
         run: |
           {
