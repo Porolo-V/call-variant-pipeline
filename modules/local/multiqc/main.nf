@@ -6,12 +6,12 @@ process MULTIQC {
 
     output:
     path 'multiqc_report.html', emit: html
-    path 'multiqc_data', emit: data
+    path 'multiqc_report_data', emit: data
     path 'software_versions.txt', emit: versions
 
     script:
     """
-    multiqc --force --filename multiqc_report.html --outdir . --data-dir multiqc_data --module fastp --module samtools --module bcftools ${reports}
+    multiqc --force --filename multiqc_report.html --outdir . --data-dir --module fastp --module samtools --module bcftools ${reports}
 
     {
       echo "fastp: \$(fastp --version 2>&1 | head -n 1)"
