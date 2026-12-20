@@ -30,8 +30,21 @@ jobs:
       - name: Test bcftools normalization
         run: docker run --rm -v "$PWD/tests:/tests:ro" ecoli-varcall:0.2 bash /tests/test_bcftools_norm.sh
 
+      - name: Test variant truth-set metrics
+        run: python3 -m unittest discover -s tests -p 'test_variant_metrics.py' -v
+
+      - name: Test deterministic yeast SNP/INDEL simulator
+        run: python3 -m unittest discover -s tests -p 'test_simulate_reads.py' -v
+
       - name: Test multi-ANN parser
         run: bash tests/test_annotate_ann.sh
+
+      - name: Generate deterministic yeast SNP/INDEL reads and truth set
+        run: |
+          python3 tests/data/yeast/simulate_reads.py \
+            --ref tests/data/yeast/ref/chrIV.fa \
+            --out tests/data/yeast \
+            --seed 42
 
       - name: Run nf-test
         run: nf-test test

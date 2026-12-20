@@ -32,6 +32,7 @@ flowchart LR
 - Variant calling with bcftools, followed by reference-aware left-alignment, REF validation, and multiallelic splitting with `bcftools norm` before filtering.
 - Preflight validation that FASTA and GenBank contain the same records and identical nucleotide sequences.\n- snpEff database built from the supplied GenBank annotation.
 - TSV conversion preserves all snpEff `ANN` consequences for each variant.
+- MultiQC aggregation of fastp, samtools, bcftools, and snpEff quality-control reports, plus a software-version manifest.
 - Docker-based execution and GitHub Actions CI.
 - Input samplesheet validation with collected, line-specific error messages.
 
@@ -128,7 +129,8 @@ The pipeline publishes results under the directory specified by `--outdir`:
 |---|---|
 | `trimmed/` | Trimmed paired-end FASTQ files from fastp. |
 | `aligned/` | Alignment and duplicate-handling outputs. |
-| `variants/` | Raw and normalized VCFs, filtered and annotated VCF files, indexes, and the annotation TSV. |
+| `variants/` | Raw and normalized VCFs, filtered and annotated VCF files, indexes, bcftools statistics, and the annotation TSV. |
+| `multiqc/` | Aggregated QC report, MultiQC data directory, and software version manifest. |
 
 The TSV contains the snpEff annotation fields and retains multiple `ANN` consequences rather than selecting only the first consequence.
 
@@ -144,6 +146,8 @@ python3 tests/test_reference_validation.py\nbash tests/test_annotate_ann.sh
 The bundled tests cover FASTA/GenBank identity validation (including both bundled references), bcftools normalization and REF checks, the E. coli workflow, haploid and diploid yeast test cases, samplesheet validation, and multi-consequence snpEff ANN-to-TSV conversion.
 
 GitHub Actions runs on pushes and pull requests. The CI workflow builds the Docker image, runs the standalone multi-ANN parser test, and executes nf-test.
+
+For execution provenance, keep the Nextflow report, timeline, trace, and DAG alongside the published outputs. The tools container pins fastp, BWA-MEM2, samtools, bcftools, snpEff, and MultiQC; the workflow also publishes the resolved tool versions in multiqc/software_versions.txt. See the reproducibility notes in docs/reproducibility.md.
 
 ## Documentation
 

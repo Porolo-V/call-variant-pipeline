@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Simulate paired-end Illumina-like reads with a KNOWN truth set (no dependencies).
+"""Deterministic paired-end read simulator with SNP and anchored INDEL truth.
 
-Two samples are produced from one reference window:
-  hap : haploid  (ploidy 1) - every variant is present on the only haplotype
-  dip : diploid  (ploidy 2) - some variants on both haplotypes (1/1), some on one (0/1)
+The simulator is intentionally small and dependency-free. It produces:
+  hap: four SNPs and two INDELs, all present on a haploid genome;
+  dip: four SNPs and two INDELs, with homozygous and heterozygous alleles.
 
-Everything is deterministic for a given --seed (including the gzip bytes).
-Limitations (by design): uniform coverage, constant base quality, only random
-substitution errors, SNPs only. It tests the pipeline's logic, not real-world accuracy.
+INDELs are one-base insertions/deletions represented as left-anchored VCF
+alleles. All truth coordinates refer to the unmodified reference.
 """
 import argparse
 import gzip
@@ -35,21 +34,25 @@ def read_fasta(path):
 
 
 def pick_sites(ref, start, end, n, rng, flank=1000, spacing=2000, k=60):
-    """Choose n positions (1-based) whose surrounding k-mer is ACGT-only and unique
-    in the whole reference on both strands, so that reads map there unambiguously."""
+    """Choose separated, unique ACGT sites in the reference window."""
     sites = []
     tries = 0
     while len(sites) < n:
         tries += 1
-        if tries > 100000:
+        if tries > 200000:
             raise SystemExit("could not find enough unique sites; widen the window")
-        pos = rng.randint(start + flank, end - flank)
+        pos = rng.randint(start + flank, end - flank - 1)
         if any(abs(pos - s) < spacing for s in sites):
             continue
         kmer = ref[pos - 1 - k // 2: pos - 1 + k // 2]
         if len(kmer) != k or set(kmer) - set("ACGT"):
             continue
         if ref.count(kmer) != 1 or ref.count(revcomp(kmer)) != 0:
+            continue
+        if ref[pos - 1] not in "ACGT" or ref[pos] not in "ACGT":
+            continue
+        # Avoid repeat contexts so the anchored truth allele is already left-normalized.
+        if ref[pos] == ref[pos - 2]:
             continue
         sites.append(pos)
     return sorted(sites)
@@ -59,15 +62,26 @@ def other_base(base, rng):
     return rng.choice([b for b in "ACGT" if b != base])
 
 
-def apply_snps(ref, snps):
-    seq = list(ref)
-    for pos, alt in snps:
-        seq[pos - 1] = alt
-    return "".join(seq)
+def apply_variants(ref, variants):
+    """Apply non-overlapping (pos, REF, ALT) alleles to a reference sequence."""
+    by_pos = {pos: (r, a) for pos, r, a in variants}
+    out = []
+    i = 1
+    while i <= len(ref):
+        if i in by_pos:
+            r, a = by_pos[i]
+            if ref[i - 1:i - 1 + len(r)] != r:
+                raise ValueError(f"variant REF mismatch at {i}: expected {r}")
+            out.append(a)
+            i += len(r)
+        else:
+            out.append(ref[i - 1])
+            i += 1
+    return "".join(out)
 
 
 def simulate(haplotypes, start, end, coverage, read_len, frag_mean, frag_sd, err, rng):
-    """Return (fastq1, fastq2) strings. Window is 0-based [start-1, end)."""
+    """Return paired FASTQ strings from the reference-coordinate target window."""
     n_pairs = int(coverage * (end - start + 1) / (2 * read_len))
     q = "I" * read_len
     out1, out2 = [], []
@@ -77,15 +91,15 @@ def simulate(haplotypes, start, end, coverage, read_len, frag_mean, frag_sd, err
         s = rng.randint(start - 1, end - flen)
         frag = hap[s:s + flen]
         left, right = frag[:read_len], revcomp(frag)[:read_len]
-        if rng.random() < 0.5:           # fragment came from the other strand
+        if rng.random() < 0.5:
             left, right = right, left
         reads = []
-        for r in (left, right):
-            r = list(r)
-            for j in range(len(r)):
+        for read in (left, right):
+            read = list(read)
+            for j in range(len(read)):
                 if rng.random() < err:
-                    r[j] = other_base(r[j], rng)
-            reads.append("".join(r))
+                    read[j] = other_base(read[j], rng)
+            reads.append("".join(read))
         out1.append(f"@{{S}}.{i}/1\n{reads[0]}\n+\n{q}\n")
         out2.append(f"@{{S}}.{i}/2\n{reads[1]}\n+\n{q}\n")
     return "".join(out1), "".join(out2)
@@ -102,36 +116,56 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--start", type=int, default=200000)
     ap.add_argument("--end", type=int, default=300000)
-    ap.add_argument("--coverage", type=float, default=30)
+    ap.add_argument("--coverage", type=float, default=40)
     ap.add_argument("--read-len", type=int, default=150)
     ap.add_argument("--frag-mean", type=int, default=350)
     ap.add_argument("--frag-sd", type=int, default=30)
-    ap.add_argument("--error-rate", type=float, default=0.001)
+    ap.add_argument("--error-rate", type=float, default=0.0005)
     ap.add_argument("--seed", type=int, default=42)
     a = ap.parse_args()
 
     os.makedirs(a.out, exist_ok=True)
     rng = random.Random(a.seed)
     chrom, ref = read_fasta(a.ref)
-    sites = pick_sites(ref, a.start, a.end, 8, rng)
+    sites = pick_sites(ref, a.start, a.end, 12, rng)
     rng.shuffle(sites)
-    hap_sites = sorted(sites[:4])                       # haploid sample: 4 SNPs
-    dip_hom, dip_het = sorted(sites[4:6]), sorted(sites[6:8])
+    hap_snp, dip_snp, hap_indel, dip_indel = sites[:4], sites[4:8], sites[8:10], sites[10:12]
 
-    alt = {p: other_base(ref[p - 1], rng) for p in sites}
+    snp_alt = {p: other_base(ref[p - 1], rng) for p in sites[:8]}
+    hap_snps = [(p, ref[p - 1], snp_alt[p]) for p in hap_snp]
+    dip_snps = [(p, ref[p - 1], snp_alt[p]) for p in dip_snp]
+
+    def make_indel(pos, insertion):
+        anchor = ref[pos - 1]
+        if insertion:
+            choices = [b for b in "ACGT" if b != anchor and b != ref[pos - 2]]
+            inserted = rng.choice(choices)
+            return (pos, anchor, anchor + inserted)
+        deleted = ref[pos]
+        return (pos, anchor + deleted, anchor)
+
+    hap_indels = [make_indel(p, i == 0) for i, p in enumerate(hap_indel)]
+    dip_indels = [make_indel(p, i == 0) for i, p in enumerate(dip_indel)]
+
+    # Diploid: first INDEL is homozygous, second is heterozygous.
     truth = []
-    for p in hap_sites:
-        truth.append(("hap", chrom, p, ref[p - 1], alt[p], "1"))
-    for p in dip_hom:
-        truth.append(("dip", chrom, p, ref[p - 1], alt[p], "1/1"))
-    for p in dip_het:
-        truth.append(("dip", chrom, p, ref[p - 1], alt[p], "0/1"))
+    for p, r, alt in hap_snps:
+        truth.append(("hap", chrom, p, r, alt, "1"))
+    for p, r, alt in dip_snps:
+        gt = "1/1" if p == dip_snp[0] or p == dip_snp[1] else "0/1"
+        truth.append(("dip", chrom, p, r, alt, gt))
+    for idx, (p, r, alt) in enumerate(hap_indels):
+        truth.append(("hap", chrom, p, r, alt, "1"))
+    for idx, (p, r, alt) in enumerate(dip_indels):
+        truth.append(("dip", chrom, p, r, alt, "1/1" if idx == 0 else "0/1"))
     truth.sort(key=lambda t: (t[0], t[2]))
 
+    hap_variants = hap_snps + hap_indels
+    dip_hom = [dip_snps[0], dip_snps[1], dip_indels[0]]
+    dip_het = [dip_snps[2], dip_snps[3], dip_indels[1]]
     samples = {
-        "hap": [apply_snps(ref, [(p, alt[p]) for p in hap_sites])],
-        "dip": [apply_snps(ref, [(p, alt[p]) for p in dip_hom + dip_het]),   # haplotype A: hom + het
-                apply_snps(ref, [(p, alt[p]) for p in dip_hom])],            # haplotype B: hom only
+        "hap": [apply_variants(ref, hap_variants)],
+        "dip": [apply_variants(ref, dip_hom + dip_het), apply_variants(ref, dip_hom)],
     }
     for name, haps in samples.items():
         r1, r2 = simulate(haps, a.start, a.end, a.coverage, a.read_len,

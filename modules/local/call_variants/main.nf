@@ -11,6 +11,7 @@ process CALL_VARIANTS {
     path "${meta.id}.raw.vcf.gz"
     path "${meta.id}.normalized.vcf.gz"
     path "${meta.id}.normalized.vcf.gz.csi"
+    path "${meta.id}.bcftools.stats", emit: stats
 
     script:
     """
@@ -30,6 +31,7 @@ process CALL_VARIANTS {
       -i 'QUAL>${params.min_qual} && INFO/DP>${params.min_dp} && INFO/MQ>${params.min_mq}' \\
       -Oz -o ${meta.id}.filtered.vcf.gz ${meta.id}.normalized.vcf.gz
     bcftools index ${meta.id}.filtered.vcf.gz
+    bcftools stats -s - ${meta.id}.filtered.vcf.gz > ${meta.id}.bcftools.stats
     echo "raw: \$(bcftools view -H ${meta.id}.raw.vcf.gz | wc -l)  normalized: \$(bcftools view -H ${meta.id}.normalized.vcf.gz | wc -l)  filtered: \$(bcftools view -H ${meta.id}.filtered.vcf.gz | wc -l)"
     """
 }

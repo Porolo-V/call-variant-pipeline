@@ -14,6 +14,9 @@ RUN micromamba install -y -n base -c conda-forge -c bioconda \
       samtools=1.25 \
       bcftools=1.25 \
       snpeff=5.4.0c \
+      python=3.12 \
+      rich=13.9.4 \
+      multiqc=1.33 \
     && micromamba clean -a -y
 
 # make the tools visible without relying on the image entrypoint (Nextflow overrides it)

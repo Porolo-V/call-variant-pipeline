@@ -27,13 +27,14 @@ nextflow_pipeline {
                 "aligned/sub.coverage.tsv",
                 "variants/sub.raw.vcf.gz", "variants/sub.normalized.vcf.gz", "variants/sub.normalized.vcf.gz.csi",
                 "variants/sub.filtered.vcf.gz", "variants/sub.filtered.vcf.gz.csi",
-                "variants/sub.annotated.vcf", "variants/sub.snpEff_summary.html", "variants/sub.variants_table.tsv"
+                "variants/sub.annotated.vcf", "variants/sub.snpEff_summary.html", "variants/sub.variants_table.tsv",
+                "multiqc/multiqc_report.html", "multiqc/software_versions.txt"
             ]
 
             assertAll(
                 { assert workflow.success },
                 { assert workflow.trace.succeeded().any { it.name.startsWith('VALIDATE_REFERENCE') } },
-                { assert workflow.trace.succeeded().size() == 10 },
+                { assert workflow.trace.succeeded().size() == 11 },
                 { assert positions == [9972, 281923] },
                 { assert normalized_records.every { !it[4].contains(',') } },
                 { assert raw_positions.contains(263235) },

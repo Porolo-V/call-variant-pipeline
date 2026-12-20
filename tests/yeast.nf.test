@@ -15,7 +15,7 @@ nextflow_pipeline {
         then {
             // truth: sample -> sorted list of "pos:ref>alt:genotype"
             def truth = [hap: [], dip: []]
-            path("${projectDir}/tests/data/yeast/truth.tsv").text.readLines().drop(1).each { line ->
+            path("${projectDir}/tests/data/yeast/truth.tsv".toString()).text.readLines().drop(1).each { line ->
                 def f = line.split('\t')
                 truth[f[0]] << "${f[2]}:${f[3]}>${f[4]}:${f[5]}".toString()
             }
@@ -32,14 +32,39 @@ nextflow_pipeline {
             def n_by_process = { String p -> workflow.trace.succeeded().findAll { it.name.startsWith(p) }.size() }
             def n_annotate = workflow.trace.succeeded().findAll { it.name.startsWith('ANNOTATE (') }.size()
 
+            // Run the same allele-level evaluator used by the unit fixtures against
+            // the VCFs emitted by the real Nextflow workflow (not synthetic VCF fixtures).
+            ['hap', 'dip'].each { s ->
+                def command = [
+                    'python3',
+                    "${projectDir}/tests/variant_metrics.py".toString(),
+                    '--truth', "${projectDir}/tests/data/yeast/truth.tsv".toString(),
+                    '--vcf', "${outputDir}/variants/${s}.filtered.vcf.gz".toString(),
+                    '--sample', s
+                ]
+                def process = new ProcessBuilder(command).directory(new File(projectDir.toString())).redirectErrorStream(true).start()
+                def reportText = process.inputStream.getText('UTF-8')
+                assert process.waitFor() == 0 : "variant_metrics.py failed for ${s}: ${reportText}"
+                def report = new groovy.json.JsonSlurper().parseText(reportText)
+                assert report.samples[s].SNP.TP == 4 : "unexpected SNP TP for ${s}: ${reportText}"
+                assert report.samples[s].SNP.FP == 0 : "unexpected SNP FP for ${s}: ${reportText}"
+                assert report.samples[s].SNP.FN == 0 : "unexpected SNP FN for ${s}: ${reportText}"
+                assert report.samples[s].INDEL.TP == 2 : "unexpected INDEL TP for ${s}: ${reportText}"
+                assert report.samples[s].INDEL.FP == 0 : "unexpected INDEL FP for ${s}: ${reportText}"
+                assert report.samples[s].INDEL.FN == 0 : "unexpected INDEL FN for ${s}: ${reportText}"
+                assert report.samples[s].INDEL.genotype_discordant == 0 : "INDEL genotype mismatch for ${s}: ${reportText}"
+            }
+
             assertAll(
                 { assert workflow.success },
                 { assert workflow.trace.succeeded().any { it.name.startsWith('VALIDATE_REFERENCE') } },
-                { assert workflow.trace.succeeded().size() == 16 },
+                { assert workflow.trace.succeeded().size() == 17 },
                 { assert n_by_process('SNPEFF_BUILD') == 1 },   // database is built once, not per sample
                 { assert n_annotate == 2 },                    // excludes ANNOTATE_TSV
                 { assert called['hap'] == truth['hap'].sort() },
-                { assert called['dip'] == truth['dip'].sort() }
+                { assert called['dip'] == truth['dip'].sort() },
+                { assert path("$outputDir/multiqc/multiqc_report.html").exists() },
+                { assert path("$outputDir/multiqc/software_versions.txt").exists() }
             )
         }
     }

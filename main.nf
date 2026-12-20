@@ -8,6 +8,7 @@ include { MARKDUP } from './modules/local/markdup/main'
 include { CALL_VARIANTS } from './modules/local/call_variants/main'
 include { ANNOTATE } from './modules/local/annotate/main'
 include { ANNOTATE_TSV } from './modules/local/ann_to_tsv/main'
+include { MULTIQC } from './modules/local/multiqc/main'
 
 // Read and validate the samplesheet BEFORE any process starts.
 // Every problem is collected and reported together, with its CSV line number, so one run
@@ -90,4 +91,12 @@ workflow {
     CALL_VARIANTS(MARKDUP.out.bam, index_ch, FAIDX.out.fai)
     ANNOTATE(CALL_VARIANTS.out.vcf, SNPEFF_BUILD.out.db)
     ANNOTATE_TSV(ANNOTATE.out.vcf)
+
+    // Aggregate QC and variant statistics once all per-sample reports are available.
+    qc_reports_ch = FASTP.out.json
+        .mix(MARKDUP.out.flagstat)
+        .mix(CALL_VARIANTS.out.stats)
+        .mix(ANNOTATE.out.summary)
+        .collect()
+    MULTIQC(qc_reports_ch)
 }

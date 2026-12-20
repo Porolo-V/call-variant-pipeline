@@ -6,7 +6,7 @@ process MARKDUP {
 
     output:
     tuple val(meta), path("${meta.id}.dedup.bam"), path("${meta.id}.dedup.bam.bai"), emit: bam
-    path "${meta.id}.dedup.flagstat.txt"
+    path "${meta.id}.dedup.flagstat.txt", emit: flagstat
     path "${meta.id}.coverage.tsv"
 
     script:

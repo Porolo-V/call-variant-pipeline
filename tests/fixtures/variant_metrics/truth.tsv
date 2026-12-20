@@ -1,0 +1,6 @@
+sample	chrom	pos	ref	alt	genotype
+sampleA	chr1	10	A	G	0/1
+sampleA	chr1	20	AT	A	1/1
+sampleA	chr1	30	C	T,G	1/2
+sampleA	chr1	40	G	A	1/1
+sampleA	chr1	60	C	T	0/1
