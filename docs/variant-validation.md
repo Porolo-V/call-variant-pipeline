@@ -94,6 +94,7 @@ A suitable external test dataset is the `FDAARGOS_536` triplet from the suppleme
 - [Dataset and methods](https://github.com/sjbush/FP_paper)
 
 The reference is *E. coli* K-12 MG1655, RefSeq accession `NC_000913.3` (assembly `GCF_000005845.2`, ASM584v2). The truth VCF sample name is `sample1`; the corresponding FDA-ARGOS Illumina read run is `SRR8180486`. The VCF and BED use `NC_000913.3` coordinates. The VCF contains legacy header metadata (`##reference=hg19` and unused human contig declarations), so do not infer the assembly from that metadata: verify the actual variant contig names and use the matching supplied FASTA and BED.
+The published truth VCF represents alternate bacterial alleles with diploid-style `1/1` genotypes. Allele-level SNP/INDEL metrics do not depend on ploidy, but genotype-concordance results are meaningful only when the calls use a compatible ploidy convention; report this explicitly if the caller emits haploid genotypes.
 
 The paper constructs its truth calls by comparing closed-genome assemblies with pairwise whole-genome alignment and defines higher-confidence regions for evaluation. This is a published bacterial benchmark resource, but it is not a universally certified or error-free gold standard; report the provenance and this limitation with results.
 
