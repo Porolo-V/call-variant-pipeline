@@ -65,3 +65,8 @@ The CI workflow regenerates the yeast paired-end FASTQ inputs deterministically 
 - dip: diploid; SNPs and INDELs include homozygous and heterozygous genotypes.
 
 INDEL truth alleles use anchored VCF representation against the unmodified chromosome IV reference. Candidate sites are selected to avoid repeat contexts that would cause left-shifting, and the pipeline output is normalized with bcftools norm before comparison. The yeast nf-test runs the evaluator on each actual filtered VCF and asserts SNP and INDEL TP/FP/FN plus INDEL genotype concordance. This is a deterministic functional benchmark on simulated reads, not a substitute for validation on real sequencing datasets.
+
+
+## MultiQC and software provenance
+
+The workflow collects fastp JSON, samtools flagstat, bcftools stats, and snpEff summary reports and runs MultiQC once per pipeline execution. It publishes the HTML report and MultiQC data under the output directory's multiqc/ folder. The same directory contains software_versions.txt, recording the versions of the principal command-line tools in the pinned container.
