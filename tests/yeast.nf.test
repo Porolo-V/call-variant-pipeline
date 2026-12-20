@@ -49,6 +49,10 @@ nextflow_pipeline {
                 assert report.samples[s].SNP.TP == 4 : "unexpected SNP TP for ${s}: ${reportText}"
                 assert report.samples[s].SNP.FP == 0 : "unexpected SNP FP for ${s}: ${reportText}"
                 assert report.samples[s].SNP.FN == 0 : "unexpected SNP FN for ${s}: ${reportText}"
+                assert report.samples[s].INDEL.TP == 2 : "unexpected INDEL TP for ${s}: ${reportText}"
+                assert report.samples[s].INDEL.FP == 0 : "unexpected INDEL FP for ${s}: ${reportText}"
+                assert report.samples[s].INDEL.FN == 0 : "unexpected INDEL FN for ${s}: ${reportText}"
+                assert report.samples[s].INDEL.genotype_discordant == 0 : "INDEL genotype mismatch for ${s}: ${reportText}"
             }
 
             assertAll(
