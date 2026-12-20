@@ -1,0 +1,164 @@
+name: FDAARGOS_536 real-data benchmark
+
+on:
+  push:
+    branches:
+      - feature/truth-set-metrics
+    paths:
+      - ".github/workflows/fdaargos-benchmark.yml"
+      - "tests/benchmark_vcf.sh"
+      - "tests/variant_metrics.py"
+      - "main.nf"
+      - "modules/**"
+      - "conf/**"
+      - "Dockerfile"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fdaargos-536-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  benchmark:
+    if: github.ref == 'refs/heads/feature/truth-set-metrics'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install SRA Toolkit, seqtk, and VCF utilities
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends sra-toolkit seqtk bcftools tabix
+          mkdir -p benchmark/input benchmark/raw benchmark/results benchmark/provenance
+
+      - name: Record tool versions
+        run: |
+          {
+            nextflow -version 2>&1 || true
+            prefetch --version 2>&1 || true
+            fasterq-dump --version 2>&1 || true
+            seqtk 2>&1 | head -n 2 || true
+            bcftools --version | head -n 1
+          } > benchmark/provenance/tool_versions.txt
+
+      - name: Fetch pinned FDAARGOS_536 reference, truth set, and confident BED
+        shell: bash
+        run: |
+          set -euo pipefail
+          revision="$(git ls-remote https://github.com/sjbush/FP_paper.git refs/heads/main | cut -f1)"
+          test -n "$revision"
+          echo "$revision" > benchmark/provenance/FP_paper_revision.txt
+          base="https://raw.githubusercontent.com/sjbush/FP_paper/$revision/datasets"
+          curl --fail --location --retry 5 --retry-all-errors "$base/ref_genome_for_FDAARGOS_536.fa" -o benchmark/input/reference.fa
+          curl --fail --location --retry 5 --retry-all-errors "$base/truth_set_for_FDAARGOS_536.vcf" -o benchmark/input/truth.vcf
+          curl --fail --location --retry 5 --retry-all-errors "$base/confident_positions_for_FDAARGOS_536.bed" -o benchmark/input/confident.bed
+          curl --fail --location --retry 5 --retry-all-errors \
+            "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id=NC_000913.3&rettype=gbwithparts&retmode=text" \
+            -o benchmark/input/annotation.gbk
+          test -s benchmark/input/reference.fa
+          test -s benchmark/input/truth.vcf
+          test -s benchmark/input/confident.bed
+          test -s benchmark/input/annotation.gbk
+          bgzip -c benchmark/input/truth.vcf > benchmark/input/truth.vcf.gz
+          bcftools index -t benchmark/input/truth.vcf.gz
+
+      - name: Download matching FDA-ARGOS reads
+        shell: bash
+        run: |
+          set -euo pipefail
+          prefetch SRR8180486 --max-size 100G --output-directory benchmark/raw
+          fasterq-dump --split-files --threads 4 \
+            --outdir benchmark/raw benchmark/raw/SRR8180486/SRR8180486.sra
+          test -s benchmark/raw/SRR8180486_1.fastq
+          test -s benchmark/raw/SRR8180486_2.fastq
+
+      - name: Reproduce paired-read downsampling
+        shell: bash
+        run: |
+          set -euo pipefail
+          seqtk sample -s42 benchmark/raw/SRR8180486_1.fastq 1000000 | gzip -n > benchmark/input/sample1_R1.fastq.gz
+          seqtk sample -s42 benchmark/raw/SRR8180486_2.fastq 1000000 | gzip -n > benchmark/input/sample1_R2.fastq.gz
+          python3 - <<'PY'
+          import gzip
+          from itertools import zip_longest
+
+          files = [
+              gzip.open("benchmark/input/sample1_R1.fastq.gz", "rt"),
+              gzip.open("benchmark/input/sample1_R2.fastq.gz", "rt"),
+          ]
+          counts = [0, 0]
+          try:
+              while True:
+                  records = []
+                  for handle in files:
+                      record = [handle.readline() for _ in range(4)]
+                      if record == ["", "", "", ""]:
+                          records.append(None)
+                      elif any(line == "" for line in record):
+                          raise SystemExit("Truncated FASTQ record")
+                      else:
+                          records.append(record)
+                  if records == [None, None]:
+                      break
+                  if None in records:
+                      raise SystemExit("R1/R2 read counts differ")
+                  ids = [record[0].split()[0] for record in records]
+                  if ids[0] != ids[1]:
+                      raise SystemExit(f"Paired read IDs are out of sync: {ids}")
+                  counts[0] += 1
+                  counts[1] += 1
+          finally:
+              for handle in files:
+                  handle.close()
+          if counts != [1000000, 1000000]:
+              raise SystemExit(f"Expected 1,000,000 read pairs, got {counts}")
+          print("Validated 1,000,000 synchronized read pairs")
+          PY
+          cat > benchmark/input/samplesheet.csv <<'EOF'
+          sample,fastq_1,fastq_2,ploidy
+          sample1,sample1_R1.fastq.gz,sample1_R2.fastq.gz,1
+          EOF
+          sha256sum benchmark/input/* > benchmark/provenance/input_checksums.sha256
+
+      - name: Build pipeline container
+        run: docker build -t ecoli-varcall:0.2 - < Dockerfile
+
+      - name: Run Nextflow on FDAARGOS_536
+        run: |
+          nextflow run . -profile docker \
+            --samplesheet benchmark/input/samplesheet.csv \
+            --ref benchmark/input/reference.fa \
+            --gbk benchmark/input/annotation.gbk \
+            --snpeff_db ecoli_k12_mg1655 \
+            --outdir results \
+            -with-report benchmark/provenance/nextflow_report.html \
+            -with-timeline benchmark/provenance/nextflow_timeline.html \
+            -with-trace benchmark/provenance/nextflow_trace.tsv
+
+      - name: Compare pipeline calls with the published truth set
+        run: |
+          bash tests/benchmark_vcf.sh \
+            --reference benchmark/input/reference.fa \
+            --truth benchmark/input/truth.vcf.gz \
+            --calls results/variants/sample1.filtered.vcf.gz \
+            --regions benchmark/input/confident.bed \
+            --sample sample1 \
+            --outdir benchmark/results
+
+      - name: Upload benchmark metrics and provenance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fdaargos-536-benchmark
+          if-no-files-found: warn
+          retention-days: 30
+          path: |
+            benchmark/results/
+            benchmark/provenance/
+            results/multiqc/
+            results/variants/sample1.filtered.vcf.gz
+            results/variants/sample1.filtered.vcf.gz.csi
