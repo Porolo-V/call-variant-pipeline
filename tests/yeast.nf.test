@@ -42,7 +42,7 @@ nextflow_pipeline {
                     '--vcf', "${outputDir}/variants/${s}.filtered.vcf.gz",
                     '--sample', s
                 ]
-                def process = new ProcessBuilder(command).directory(projectDir.toFile()).redirectErrorStream(true).start()
+                def process = new ProcessBuilder(command).directory(new File(projectDir.toString())).redirectErrorStream(true).start()
                 def reportText = process.inputStream.getText('UTF-8')
                 assert process.waitFor() == 0 : "variant_metrics.py failed for ${s}: ${reportText}"
                 def report = new groovy.json.JsonSlurper().parseText(reportText)
