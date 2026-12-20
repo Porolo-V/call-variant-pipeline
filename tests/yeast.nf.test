@@ -62,7 +62,9 @@ nextflow_pipeline {
                 { assert n_by_process('SNPEFF_BUILD') == 1 },   // database is built once, not per sample
                 { assert n_annotate == 2 },                    // excludes ANNOTATE_TSV
                 { assert called['hap'] == truth['hap'].sort() },
-                { assert called['dip'] == truth['dip'].sort() }
+                { assert called['dip'] == truth['dip'].sort() },
+                { assert path("$outputDir/multiqc/multiqc_report.html").exists() },
+                { assert path("$outputDir/multiqc/software_versions.txt").exists() }
             )
         }
     }
