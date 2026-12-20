@@ -148,6 +148,8 @@ bash tests/test_annotate_ann.sh
 
 GitHub Actions запускается при push и создании pull request. CI собирает Docker-образ, выполняет отдельный тест парсера multi-ANN и запускает nf-test.
 
+Для воспроизводимости сохраняйте Nextflow report, timeline, trace и DAG вместе с результатами. Версии fastp, BWA-MEM2, samtools, bcftools, snpEff и MultiQC закреплены в Dockerfile; фактические версии инструментов записываются в multiqc/software_versions.txt. См. docs/reproducibility.md.
+
 ## Документация
 
 - [Реестр параметров и обоснование фильтрации](docs/presets.md)
