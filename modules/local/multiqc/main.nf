@@ -11,7 +11,7 @@ process MULTIQC {
 
     script:
     """
-    multiqc --force --filename multiqc_report.html --outdir . ${reports}
+    multiqc --force --filename multiqc_report.html --outdir . --data-dir multiqc_data --module fastp --module samtools --module bcftools ${reports}
 
     {
       echo "fastp: \$(fastp --version 2>&1 | head -n 1)"
